@@ -68,7 +68,8 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -107,8 +108,7 @@
         "expo-image-picker",
         {
           "photosPermission": "EDUwAI uses your photo library so you can choose a textbook page photo for your question or set a profile picture.",
-          "cameraPermission": "EDUwAI uses the camera to photograph textbook pages for your questions and to take a profile picture.",
-          "microphonePermission": false
+          "cameraPermission": "EDUwAI uses the camera to photograph textbook pages for your questions and to take a profile picture."
         }
       ],
       "expo-secure-store",
