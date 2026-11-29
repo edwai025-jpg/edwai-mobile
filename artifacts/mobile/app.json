@@ -34,8 +34,9 @@
       "versionCode": 6,
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png",
-        "backgroundColor": "#667eea"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundImage": "./assets/images/adaptive-icon-background.png",
+        "backgroundColor": "#FBE6DC"
       },
       "permissions": [
         "android.permission.RECORD_AUDIO",
@@ -71,7 +72,7 @@
       ]
     },
     "web": {
-      "favicon": "./assets/images/icon.png",
+      "favicon": "./assets/images/favicon.png",
       "lang": "en-IN"
     },
     "plugins": [
@@ -82,7 +83,7 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#667eea"
+          "backgroundColor": "#FFF1E3"
         }
       ],
       "@react-native-firebase/app",
