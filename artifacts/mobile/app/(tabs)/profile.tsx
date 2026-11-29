@@ -419,9 +419,10 @@ export default function ProfileScreen() {
               subtitle="Manage notification preferences"
               // Old: onPress={() => showAlert("Coming Soon", "Notification settings will be available soon.")}
               // Store reviewers reject "coming soon" placeholders, so this opens the phone's own
-              // notification settings for EDUwAI (on web there are none, so it shows a short note).
+              // notification settings for EDUwAI. Web is left exactly as before.
               onPress={() => {
-                if (Platform.OS === "web") { showAlert("Notifications", "Notification settings are available in the EDUwAI mobile app."); return; }
+                // Was: if (Platform.OS === "web") { showAlert("Notifications", "Notification settings are available in the EDUwAI mobile app."); return; }
+                if (Platform.OS === "web") { showAlert("Coming Soon", "Notification settings will be available soon."); return; }
                 Linking.openSettings().catch(() => showAlert("Notifications", "Open your phone's Settings → Apps → EDUwAI → Notifications."));
               }}
             />

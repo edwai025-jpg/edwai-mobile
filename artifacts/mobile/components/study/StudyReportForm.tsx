@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { REPORT_ISSUE_SEND_AS, REPORT_ISSUES, STUDY_ACTION_COLORS } from "@/constants/studyActionColors";
 import { useTheme } from "@/context/theme";
@@ -96,7 +96,9 @@ export default function StudyReportForm({
         </Pressable>
       </View>
       <View accessibilityRole="radiogroup">
-        {REPORT_ISSUES.map((it) => {
+        {/* Mobile apps only: the "Offensive or inappropriate" choice (Play AI-content policy). Web unchanged.
+            Was: {REPORT_ISSUES.map((it) => { */}
+        {REPORT_ISSUES.filter(it => Platform.OS !== "web" || !(it.id in REPORT_ISSUE_SEND_AS)).map((it) => {
           const on = issue === it.id;
           return (
             <Pressable
