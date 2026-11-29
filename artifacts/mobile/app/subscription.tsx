@@ -1,10 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SHOW_WEB_PAYMENTS } from "@/constants/storePolicy";
 import { useBannerUsage } from "@/hooks/useBannerUsage";
 import { getBannerUsage } from "@/services/bannerUsage";
 
@@ -59,6 +60,11 @@ export default function SubscriptionScreen() {
   const bu = getBannerUsage(usage);
   const [yearly, setYearly] = useState(false);
   const [autoPay, setAutoPay] = useState(false);
+
+  /* Removed from the store apps for now: Android/iOS can't show plans, prices or "coming soon"
+     purchases until Google Play Billing / Apple in-app purchase is added. Page kept for web and
+     for later — re-enable by removing this redirect once in-app purchases exist. */
+  if (!SHOW_WEB_PAYMENTS) return <Redirect href="/(tabs)" />;
 
   const choose = (plan: Plan) => {
     Alert.alert(`${plan.name} plan`, "Payments are coming soon. You'll be able to subscribe here shortly.");

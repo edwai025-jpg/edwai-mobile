@@ -142,13 +142,18 @@ export function HomeBanner({
   const barColors = pct >= 90 ? Colors.bannerBarHigh : pct >= 70 ? Colors.bannerBarMid : Colors.bannerBarLow;
   const planLabel = usage?.tier_name ?? usage?.plan_name ?? "Plan";
   const isFreePlan = !usage?.tier_slug || usage.tier_slug === "free";
+  /* Upgrade prompt + plans page only where selling is allowed (web). The store apps (Android/iOS)
+     may not show plans/prices or link out to pay until in-app purchases exist (App Store 3.1.1,
+     Google Play Payments policy), so there the card shows usage only. */
+  const showPlansUpsell = isFreePlan && SHOW_WEB_PAYMENTS;
 
   /* Free card animation: fade + slide between "Free 5/10 Q" and "Upgrade to Pro" */
   const [showPro, setShowPro] = useState(false);
   const proAnim = useRef(new Animated.Value(1)).current;
   const proShift = proAnim.interpolate({ inputRange: [0, 1], outputRange: [5, 0] });
   useEffect(() => {
-    if (!isFreePlan) { setShowPro(false); proAnim.setValue(1); return; }
+    // Old: if (!isFreePlan) { ... }  — the animation now runs only where the upgrade prompt is allowed
+    if (!showPlansUpsell) { setShowPro(false); proAnim.setValue(1); return; }
     const timer = setInterval(() => {
       Animated.timing(proAnim, { toValue: 0, duration: 220, useNativeDriver: true }).start(({ finished }) => {
         if (!finished) return;
@@ -157,7 +162,7 @@ export function HomeBanner({
       });
     }, 30000); // switch every 30 seconds (was 2200 ms)
     return () => { clearInterval(timer); proAnim.stopAnimation(); };
-  }, [isFreePlan, proAnim]);
+  }, [showPlansUpsell, proAnim]);
 
   /* plan menu — positioned under the plan card */
   const planWidgetRef = useRef<View>(null);
@@ -353,15 +358,17 @@ export function HomeBanner({
               <Pressable ref={planWidgetRef} style={nb.planWidget} onPress={openPlanMenu} ...>
               */}
               {/* Free plan: card animates between "FREE · Free 5/10 Q" and "PRO · Upgrade to Pro"
-                  (like the language button); tap goes straight to the subscription page. */}
+                  (like the language button); tap goes straight to the subscription page.
+                  Store apps: usage only — no animation, no tap, no plans page (see showPlansUpsell).
+                  Old: onPress={isFreePlan ? () => router.push("/subscription") : undefined} disabled={!isFreePlan} */}
               <Pressable
                 ref={planWidgetRef}
                 style={nb.planWidget}
-                onPress={isFreePlan ? () => router.push("/subscription") : undefined}
-                disabled={!isFreePlan}
+                onPress={showPlansUpsell ? () => router.push("/subscription") : undefined}
+                disabled={!showPlansUpsell}
                 hitSlop={6}
-                accessibilityRole="button"
-                accessibilityLabel={`${planLabel}, ${bu.countLabel} questions used${bu.remaining != null && isFinite(bu.remaining) ? `, ${bu.remaining} remaining` : ""}${isFreePlan ? ". Upgrade to Pro" : ""}`}
+                accessibilityRole={showPlansUpsell ? "button" : "text"}
+                accessibilityLabel={`${planLabel}, ${bu.countLabel} questions used${bu.remaining != null && isFinite(bu.remaining) ? `, ${bu.remaining} remaining` : ""}${showPlansUpsell ? ". Upgrade to Pro" : ""}`}
               >
                 {/* Old: <Text style={nb.planEmoji}>{planEmoji(usage.tier_slug)}</Text> — the 🆓 emoji renders blue */}
                 {isFreePlan ? (
@@ -397,7 +404,8 @@ export function HomeBanner({
                   {/* Reset date hidden on the plan card: {resetLabel ? <Text style={nb.planReset}>{resetLabel}</Text> : null} */}
                 </View>
                 {/* <Feather name={planMenu ? "chevron-up" : "chevron-down"} size={12} color="rgba(255,255,255,0.7)" /> */}
-                {isFreePlan && <Feather name="chevron-right" size={12} color="rgba(255,255,255,0.7)" />}
+                {/* Old: {isFreePlan && <Feather name="chevron-right" ... />} */}
+                {showPlansUpsell && <Feather name="chevron-right" size={12} color="rgba(255,255,255,0.7)" />}
               </Pressable>
               {SHOW_WEB_PAYMENTS && <Pressable style={nb.upgradeBtn} onPress={onUpgrade} hitSlop={6} accessibilityRole="button" accessibilityLabel="Upgrade plan">
                 <Text style={nb.upgradeBtnText}>Upgrade</Text>
