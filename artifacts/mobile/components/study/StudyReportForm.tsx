@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { REPORT_ISSUES, STUDY_ACTION_COLORS } from "@/constants/studyActionColors";
+import { REPORT_ISSUE_SEND_AS, REPORT_ISSUES, STUDY_ACTION_COLORS } from "@/constants/studyActionColors";
 import { useTheme } from "@/context/theme";
 import type { ReportPayload } from "@/services/studyResources";
 
@@ -51,7 +51,14 @@ export default function StudyReportForm({
     try {
       const controller = new AbortController();
       request.current = controller;
-      await submit({ ...base, issue_type: issue, description: desc.trim() || null }, controller);
+      // Old: await submit({ ...base, issue_type: issue, description: desc.trim() || null }, controller);
+      const sendAs = REPORT_ISSUE_SEND_AS[issue];
+      const note = desc.trim();
+      await submit({
+        ...base,
+        issue_type: sendAs ? sendAs.issue_type : issue,
+        description: sendAs ? `${sendAs.tag}${note ? ` ${note}` : ""}` : (note || null),
+      }, controller);
       if (!alive.current) return;
       setStatus("success");
       timer.current = setTimeout(() => closeRef.current(), 15000);

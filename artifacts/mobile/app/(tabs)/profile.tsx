@@ -417,7 +417,13 @@ export default function ProfileScreen() {
               icon={<Feather name={"bell" as FeatherName} size={17} color={Colors.primary} />}
               title="Notifications"
               subtitle="Manage notification preferences"
-              onPress={() => showAlert("Coming Soon", "Notification settings will be available soon.")}
+              // Old: onPress={() => showAlert("Coming Soon", "Notification settings will be available soon.")}
+              // Store reviewers reject "coming soon" placeholders, so this opens the phone's own
+              // notification settings for EDUwAI (on web there are none, so it shows a short note).
+              onPress={() => {
+                if (Platform.OS === "web") { showAlert("Notifications", "Notification settings are available in the EDUwAI mobile app."); return; }
+                Linking.openSettings().catch(() => showAlert("Notifications", "Open your phone's Settings → Apps → EDUwAI → Notifications."));
+              }}
             />
             <RowDivider />
             <MenuRow

@@ -37,5 +37,13 @@ export const REPORT_ISSUES: { id: string; label: string }[] = [
   { id: "irrelevant", label: "Irrelevant answer" },
   { id: "missing_concepts", label: "Missing key concepts" },
   { id: "wrong_source", label: "Wrong page / source cited" },
+  // Google Play's AI-generated content policy: users must be able to flag offensive AI output.
+  // Sent to the backend as "other" with a tag (see REPORT_ISSUE_SEND_AS) so no new issue type is needed.
+  { id: "offensive", label: "Offensive or inappropriate" },
   { id: "other", label: "Other" },
 ];
+
+/** Issue ids the backend may not know yet: what to send instead, and a tag put before the description. */
+export const REPORT_ISSUE_SEND_AS: Record<string, { issue_type: string; tag: string }> = {
+  offensive: { issue_type: "other", tag: "[Offensive or inappropriate]" },
+};

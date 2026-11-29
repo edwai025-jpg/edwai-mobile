@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  AccessibilityInfo, ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View,
+  AccessibilityInfo, ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from "react-native";
 
 import { openExternal, T, shadow } from "@/components/onboarding/ui";
@@ -15,8 +15,13 @@ const RESOURCES: { key: string; title: string; sub: string; cfg: string | null; 
   { key: "tg", title: "Telegram Community", sub: "Ask questions, share notes, get help", cfg: "social_telegram", fallback: "https://t.me/edwai", colors: ["#0ea5e9", "#2563eb"], icon: "send", badge: true },
   { key: "ig", title: "Instagram", sub: "Updates, tips & student stories", cfg: "social_instagram", fallback: "https://instagram.com/edwai", colors: ["#ec4899", "#f43f5e"], icon: "instagram", badge: true },
   { key: "sr", title: "Study Resources", sub: "Curated links, guides & exam prep", cfg: "social_resources", fallback: "https://eduwai.in/login", colors: ["#8b5cf6", "#9333ea"], icon: "book-open", badge: true },
-  { key: "hs", title: "Help & Support", sub: "FAQs, troubleshooting & contact", cfg: null, fallback: "mailto:support@edwai.com", colors: ["#10b981", "#0d9488"], icon: "help-circle", badge: false },
+  // Old: fallback "mailto:support@edwai.com" — wrong domain; support goes to the address in the app footer
+  { key: "hs", title: "Help & Support", sub: "FAQs, troubleshooting & contact", cfg: null, fallback: "mailto:info@innivai.com?subject=EDUwAI%20support", colors: ["#10b981", "#0d9488"], icon: "help-circle", badge: false },
 ];
+/* Store apps hide the "COMING SOON" rows: App Store / Play reviewers reject placeholder features
+   and links to channels that don't exist yet. Web still shows them. Remove a row's `badge` once
+   its channel is live to show it everywhere. */
+const VISIBLE_RESOURCES = Platform.OS === "web" ? RESOURCES : RESOURCES.filter(r => !r.badge);
 
 type Load<D> = { status: "loading" | "error" | "ready"; data: D };
 const CARD_W = 255;
@@ -199,7 +204,8 @@ export default function WhatsNewPanel() {
               <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}><ErrorBox text="Couldn’t load the latest links. Default links are shown." onRetry={loadCfg} /></View>
             ) : null}
             <View style={{ paddingHorizontal: 20, gap: 10 }}>
-              {RESOURCES.map((r) => {
+              {/* Old: {RESOURCES.map((r) => { */}
+              {VISIBLE_RESOURCES.map((r) => {
                 const conf = r.cfg ? cfg.data[r.cfg] : undefined;
                 const url = typeof conf === "string" && conf.trim() ? conf.trim() : r.fallback;
                 return (
