@@ -19,3 +19,4 @@
 - [Native upload transport](native-photo-transport.md) — Bounded photo bytes; larger PDFs avoid JavaScript buffers and iOS background retries.
 - [Mobile website links](website-link-destination.md) — User-requested login destination for legacy dashboard and Profile website links.
 - [Repository cleanup scope](repository-cleanup-scope.md) — Keep project Markdown, automated test code, and required app images; remove only unused reference assets.
+- [Pulled codebase baseline](codebase-baseline.md) — The user chose the newly pulled source as the starting point for future work; preserve its changes.
