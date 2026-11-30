@@ -20,3 +20,9 @@ For artifact-scoped dependencies in this pnpm workspace, the package callback ca
 **Why:** Supplying an artifact directory was ignored, and passing filter flags was rejected; adding native Expo modules otherwise attempted an unintended root installation.
 
 **How to apply:** Read the package-management instructions first, preserve Expo's bundled-version constraints, and verify the artifact's resolved packages after installation. Check for unrelated tool-generated configuration changes.
+
+Check where pnpm stages its own version bootstrap when its tool cache lives inside the workspace.
+
+**Why:** Version switching repeatedly tried to install pnpm as a nested workspace member, causing timeouts. A self-update also rewrote workspace configuration and the lockfile rather than isolating the tool installation.
+
+**How to apply:** Preserve a valid project pin, keep manager bootstrap separate from application dependency installation, and inspect diffs before proceeding. Restore bootstrap-only changes instead of accepting unrelated lockfile or security-policy rewrites.

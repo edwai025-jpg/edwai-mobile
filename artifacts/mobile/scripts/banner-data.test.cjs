@@ -53,17 +53,24 @@ test("photo source uses authenticated endpoint, not a storage key, with identity
     },
     fetch: async (url, opts) => {
       calls.push({ url, opts });
+      if (url.endsWith("/student/profile/photo")) {
+        return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), {
+          status: 200,
+          headers: { "content-type": "image/jpeg" },
+        });
+      }
       return new Response(JSON.stringify({ full_name: "Fixture", questions_used: 331 }), { status: 200 });
     },
   });
   const first = client.getProfilePhotoSource("fixture-token", 42, 1);
   const next = client.getProfilePhotoSource("fixture-token", 42, 2);
-  assert.equal(first.uri, "https://fixture.replit.dev/api/edwai/student/profile/photo");
+  assert.equal(first.uri, "https://fixture.replit.dev/api/edwai/student/profile/photo?v=1");
+  assert.equal(next.uri, "https://fixture.replit.dev/api/edwai/student/profile/photo?v=2");
   assert.equal(first.headers.Authorization, "Bearer fixture-token");
   assert.ok(!first.uri.includes("fixture-token"));
   assert.notEqual(first.cacheKey, next.cacheKey);
   assert.notEqual(first.cacheKey, client.getProfilePhotoSource("fixture-token", 43, 1).cacheKey);
-  await client.default.profile.probePhoto("fixture-token");
+  assert.equal(await client.default.profile.probePhoto("fixture-token"), true);
   await client.default.auth.getMe("fixture-token");
   await client.default.study.getUsage("fixture-token");
   assert.equal(calls[0].opts.cache, "no-store");
