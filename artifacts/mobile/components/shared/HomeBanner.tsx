@@ -37,7 +37,8 @@ const FREE_BADGE = ["#f59e0b", "#f97316"] as const;
 
 /* ─── Upgrade Modal ──────────────────────────────────────────────────────── */
 export function UpgradeModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  if (!SHOW_WEB_PAYMENTS) return null;
+  /* Old: if (!SHOW_WEB_PAYMENTS) return null; — popup was web-only. Now also shown in the store apps
+     (owner's decision, Dec 2026, aware of App Store 3.1.1/3.1.3 and Play Payments policy review risk). */
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={um.backdrop}>
@@ -47,11 +48,15 @@ export function UpgradeModal({ visible, onClose }: { visible: boolean; onClose: 
           <Text style={um.body}>
             Visit https://eduwai.in/login to explore plans and upgrade your subscription for unlimited questions and premium features.
           </Text>
+          {/* Link button removed (text only, no link out — store review). Old:
           <TouchableOpacity style={um.primaryBtn} onPress={() => { Linking.openURL("https://eduwai.in/login").catch(() => {}); onClose(); }}>
             <Text style={um.primaryBtnText}>Open eduwai.in/login →</Text>
           </TouchableOpacity>
           <TouchableOpacity style={um.secondaryBtn} onPress={onClose}>
             <Text style={um.secondaryBtnText}>Close</Text>
+          </TouchableOpacity> */}
+          <TouchableOpacity style={um.primaryBtn} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close">
+            <Text style={um.primaryBtnText}>Close</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -347,7 +352,18 @@ export function HomeBanner({
 
         {/* Plan widget + Upgrade */}
         <View style={nb.planGroup}>
-          {usageLoading ? (
+          {/* Store apps (Android/iOS), Free plan: the "FREE · 5/10 Q" card is replaced by an "Upgrade"
+              button in the PRO gradient; tap opens the Upgrade Your Plan popup (UpgradeModal).
+              Previous version: plain text, no tap —
+              <View style={nb.planWidget}><Text style={nb.visitText}>Visit eduwai.in</Text></View>
+              Web and paid plans keep the usage card below. */}
+          {!SHOW_WEB_PAYMENTS && isFreePlan && !usageLoading ? (
+            <Pressable onPress={onUpgrade} hitSlop={6} accessibilityRole="button" accessibilityLabel="Upgrade plan">
+              <LinearGradient colors={["#667eea", "#a855f7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={nb.upgradePill}>
+                <Text style={nb.upgradePillText}>🚀 Upgrade</Text>
+              </LinearGradient>
+            </Pressable>
+          ) : usageLoading ? (
             <ActivityIndicator size="small" color="rgba(255,255,255,0.5)" />
           ) : usage ? (
             <>
@@ -537,6 +553,9 @@ const nb = StyleSheet.create({
   planBarFill: { height: "100%", borderRadius: 2.5 },
   planCount: { fontSize: 9, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)" },
   planCountFree: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff" }, // count is the only text on the Free card
+  visitText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  upgradePill: { flexDirection: "row", alignItems: "center", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
+  upgradePillText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: 0.3 },
   planReset: { fontSize: 9, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.55)" },
   upgradeBtn: { backgroundColor: "rgba(10,6,40,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
   upgradeBtnText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
