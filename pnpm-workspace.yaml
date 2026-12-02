@@ -95,7 +95,8 @@ overrides:
   "postcss@>=8.0.0 <8.5.29": "8.5.29"
   # The markdown renderer's latest release still requests markdown-it 10.
   # Its parse/token API is compatible with 14; validate rendering on upgrade.
-  "markdown-it@<14.3.2": "14.3.2"
+  # was: "markdown-it@<14.3.2": "14.3.2" — raised for the quadratic-time DoS fixed in 14.3.3 (answer formatter)
+  "markdown-it@<14.3.3": "14.3.3"
   # Keep linux-x64 (Replit, EAS Android) and macOS (local + EAS iOS builds); exclude the rest
   "esbuild>@esbuild/freebsd-arm64": "-"
   "esbuild>@esbuild/freebsd-x64": "-"
