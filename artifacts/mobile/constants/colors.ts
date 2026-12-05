@@ -118,6 +118,13 @@ export const Colors = {
   authInk: "#2a1a5e",
   authAccent: "#7c3aed",
   authDisabled: "#b3bff5",
+  authErrorBg: "#FEF2F2",
+  authErrorBorder: "#FECACA",
+  authErrorText: "#B91C1C",
+  authGoogleRed: "#EA4335",
+  authFlagSaffron: "#FF9933",
+  authFlagGreen: "#138808",
+  authFlagChakra: "#000080",
 
   blueTint: "#EFF6FF",
   blueTintBorder: "#BFDBFE",

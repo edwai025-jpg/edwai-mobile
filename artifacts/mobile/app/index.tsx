@@ -28,18 +28,14 @@ import api, { ApiError } from "@/services/api";
 
 type LoginTab = "phone" | "email";
 
-/* Trust labels under the headline. Keep these to facts you can back up. */
-const TRUST_LABELS = [
-  { icon: "📈", text: "100K+ visits / month" },
-  { icon: "📚", text: "Answers from your textbooks" },
-  { icon: "🌐", text: "10 Indian languages" },
-] as const;
+type EntryMode = "signup" | "login";
 
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { loginWithGoogleToken, loginWithApple } = useAuth();
   const [appleLoading, setAppleLoading] = useState(false);
+  const [mode, setMode] = useState<EntryMode>("login");
   const [activeTab, setActiveTab] = useState<LoginTab>("phone");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -51,6 +47,22 @@ export default function LoginScreen() {
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
   const canSend = activeTab === "phone" ? phone.length === 10 : email.trim().length > 0;
+
+  const authBusy = loading || googleLoading || appleLoading || showGoogleAuth;
+  const showSocial = mode === "login";
+
+  const changeMode = (next: EntryMode) => {
+    if (authBusy || next === mode) return;
+    setMode(next);
+    setActiveTab("phone");
+    setErrorMsg("");
+  };
+
+  const switchMethod = (next: LoginTab) => {
+    if (authBusy || mode !== "login") return;
+    setActiveTab(next);
+    setErrorMsg("");
+  };
 
   const handleHome = async () => {
     try {
@@ -140,6 +152,7 @@ export default function LoginScreen() {
   };
 
   const handleGoogle = () => {
+    if (loading || googleLoading) return;
     if (Platform.OS === "web") {
       Linking.openURL(api.googleAuthUrl);
       return;
@@ -189,7 +202,7 @@ export default function LoginScreen() {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingTop: 28, paddingBottom: bottomInset + 72 }]}
+          contentContainerStyle={[styles.scrollContent, { paddingTop: 12, paddingBottom: bottomInset + 72 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -207,94 +220,98 @@ export default function LoginScreen() {
               <Text style={styles.subtitleAccent}>Indian Exam Preparation</Text>
             </Text>
 
-            {/* Trust labels — real facts only (edit TRUST_LABELS to change) */}
-            <View style={styles.trustLabels} accessibilityRole="text" accessibilityLabel={TRUST_LABELS.map(l => l.text).join(", ")}>
-              {TRUST_LABELS.map(label => (
-                <View key={label.text} style={styles.trustLabel}>
-                  <Text style={styles.trustLabelIcon}>{label.icon}</Text>
-                  <Text style={styles.trustLabelText}>{label.text}</Text>
-                </View>
-              ))}
-            </View>
-
-            <Text style={styles.heading}>Login / Sign Up with</Text>
-            <View style={styles.tabRow} accessibilityRole="tablist">
-              {(["phone", "email"] as LoginTab[]).map((tab) => {
-                const selected = activeTab === tab;
+            <View style={styles.modeRow} accessibilityRole="tablist">
+              {(["signup", "login"] as EntryMode[]).map((m) => {
+                const selected = mode === m;
                 return (
                   <Pressable
-                    key={tab}
-                    testID={`login-tab-${tab}`}
+                    key={m}
+                    testID={`login-mode-${m}`}
                     accessibilityRole="tab"
-                    accessibilityState={{ selected }}
-                    accessibilityLabel={tab === "phone" ? "Phone" : "Email"}
-                    style={[styles.tab, selected && styles.tabActive]}
-                    onPress={() => { setActiveTab(tab); setErrorMsg(""); }}
+                    accessibilityState={{ selected, disabled: authBusy }}
+                    accessibilityLabel={m === "signup" ? "Sign up" : "Login"}
+                    disabled={authBusy}
+                    onPress={() => changeMode(m)}
+                    style={({ pressed }) => [styles.modeTab, selected && styles.modeTabActive, pressed && !selected && { opacity: 0.8 }]}
                   >
-                    <Feather name={tab === "phone" ? "phone" : "mail"} size={16} color={selected ? Colors.white : Colors.gray700} />
-                    <Text style={[styles.tabText, selected && styles.tabTextActive]}>
-                      {tab === "phone" ? "Phone" : "Email"}
+                    <Text style={[styles.modeText, selected && styles.modeTextActive]}>
+                      {m === "signup" ? "Sign up" : "Login"}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            {!!errorMsg && (
-              <View style={styles.errorBanner} accessibilityRole="alert" testID="login-error">
-                <Feather name="alert-circle" size={14} color="#B91C1C" />
-                <Text style={styles.errorText}>{errorMsg}</Text>
-              </View>
+            {activeTab === "phone" ? (
+              <>
+                <Text style={styles.label} testID="login-label-phone" nativeID="login-label-phone">Phone number</Text>
+                <View style={[styles.phoneRow, !!errorMsg && styles.inputError]}>
+                  <View style={styles.phonePrefix}>
+                    <Feather name="phone" size={15} color={Colors.primary} />
+                    <Text style={styles.phonePrefixText}>+91</Text>
+                  </View>
+                  <TextInput
+                    testID="login-phone-input"
+                    accessibilityLabel="Phone number"
+                    accessibilityLabelledBy="login-label-phone"
+                    style={styles.phoneInput}
+                    placeholder="10-digit phone number"
+                    placeholderTextColor={Colors.placeholder}
+                    keyboardType="phone-pad"
+                    textContentType="telephoneNumber"
+                    autoComplete="tel"
+                    editable={!authBusy}
+                    value={phone}
+                    onChangeText={(t) => { setPhone(t.replace(/\D/g, "").slice(0, 10)); setErrorMsg(""); }}
+                    maxLength={10}
+                  />
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={styles.label} testID="login-label-email" nativeID="login-label-email">Email address</Text>
+                <TextInput
+                  testID="login-email-input"
+                  accessibilityLabel="Email address"
+                  accessibilityLabelledBy="login-label-email"
+                  style={[styles.emailInput, !!errorMsg && styles.inputError]}
+                  placeholder="Enter your email address"
+                  placeholderTextColor={Colors.placeholder}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  returnKeyType="send"
+                  editable={!authBusy}
+                  onSubmitEditing={() => { if (canSend && !authBusy) handleSendOTP(); }}
+                  value={email}
+                  onChangeText={(t) => { setEmail(t); setErrorMsg(""); }}
+                />
+              </>
             )}
 
-            {activeTab === "phone" ? (
-              <View style={styles.phoneRow}>
-                <View style={styles.phonePrefix}>
-                  <Text style={styles.phonePrefixText}>+91</Text>
-                </View>
-                <TextInput
-                  testID="login-phone-input"
-                  accessibilityLabel="Phone number"
-                  style={styles.phoneInput}
-                  placeholder="10-digit phone number"
-                  placeholderTextColor={Colors.placeholder}
-                  keyboardType="phone-pad"
-                  textContentType="telephoneNumber"
-                  value={phone}
-                  onChangeText={(t) => { setPhone(t.replace(/\D/g, "").slice(0, 10)); setErrorMsg(""); }}
-                  maxLength={10}
-                />
+            {!!errorMsg && (
+              <View style={styles.errorBanner} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="login-error">
+                <Feather name="alert-circle" size={14} color={Colors.authErrorText} />
+                <Text style={styles.errorText}>{errorMsg}</Text>
               </View>
-            ) : (
-              <TextInput
-                testID="login-email-input"
-                accessibilityLabel="Email address"
-                style={styles.emailInput}
-                placeholder="Enter your email address"
-                placeholderTextColor={Colors.placeholder}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                textContentType="emailAddress"
-                returnKeyType="send"
-                onSubmitEditing={() => { if (canSend && !loading) handleSendOTP(); }}
-                value={email}
-                onChangeText={(t) => { setEmail(t); setErrorMsg(""); }}
-              />
             )}
 
             <Pressable
               testID="login-send-otp"
               accessibilityRole="button"
-              accessibilityLabel="Send OTP"
-              accessibilityState={{ disabled: !canSend || loading, busy: loading }}
-              style={({ pressed }) => [styles.sendBtn, !canSend && styles.sendBtnDisabled, pressed && canSend && { opacity: 0.85 }]}
+              accessibilityLabel={loading ? "Sending OTP" : "Send OTP"}
+              accessibilityState={{ disabled: !canSend || authBusy, busy: loading }}
+              style={({ pressed }) => [styles.sendBtn, (!canSend || authBusy) && styles.sendBtnDisabled, pressed && canSend && { opacity: 0.85 }]}
               onPress={handleSendOTP}
-              disabled={!canSend || loading}
+              disabled={!canSend || authBusy}
             >
               {loading ? (
-                <ActivityIndicator size="small" color={Colors.white} />
+                <View style={styles.sendInner}>
+                  <ActivityIndicator size="small" color={Colors.white} />
+                  <Text style={styles.sendBtnText}>Sending…</Text>
+                </View>
               ) : (
                 <View style={styles.sendInner}>
                   <Text style={styles.sendBtnText}>Send OTP</Text>
@@ -303,42 +320,68 @@ export default function LoginScreen() {
               )}
             </Pressable>
 
-            {(APPLE_SIGNIN_ENABLED || SHOW_GOOGLE_LOGIN) && <View style={styles.orRow}>
+            {mode === "login" && (
+              <View style={styles.altRow}>
+                <Text style={styles.altOr}>or</Text>
+                <Pressable
+                  testID="login-alternate-method"
+                  accessibilityRole="button"
+                  accessibilityLabel={activeTab === "phone" ? "Use email instead" : "Use phone instead"}
+                  accessibilityState={{ disabled: authBusy }}
+                  disabled={authBusy}
+                  onPress={() => switchMethod(activeTab === "phone" ? "email" : "phone")}
+                  hitSlop={6}
+                  style={({ pressed }) => [styles.altBtn, pressed && { opacity: 0.6 }, authBusy && { opacity: 0.5 }]}
+                >
+                  <Feather name={activeTab === "phone" ? "mail" : "phone"} size={15} color={Colors.primary} />
+                  <Text style={styles.altText}>{activeTab === "phone" ? "use email" : "use phone"}</Text>
+                </Pressable>
+              </View>
+            )}
+
+            {showSocial && (APPLE_SIGNIN_ENABLED || SHOW_GOOGLE_LOGIN) && <View style={styles.orRow}>
               <View style={styles.orLine} />
-              <Text style={styles.orText}>OR CONTINUE WITH</Text>
+              <Text style={styles.orText}>OR</Text>
               <View style={styles.orLine} />
             </View>}
 
-            {APPLE_SIGNIN_ENABLED && (
+            {showSocial && APPLE_SIGNIN_ENABLED && (
               <AppleAuthentication.AppleAuthenticationButton
                 testID="login-apple"
                 buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
                 buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
                 cornerRadius={12}
-                style={[styles.appleBtn, appleLoading && { opacity: 0.6 }]}
-                onPress={appleLoading ? () => {} : handleApple}
+                style={[styles.appleBtn, authBusy && { opacity: 0.6 }]}
+                onPress={authBusy ? () => {} : handleApple}
               />
             )}
 
-            {SHOW_GOOGLE_LOGIN && <Pressable
+            {showSocial && SHOW_GOOGLE_LOGIN && <Pressable
               testID="login-google"
               accessibilityRole="button"
               accessibilityLabel="Continue with Google"
-              style={({ pressed }) => [styles.googleBtn, (pressed || googleLoading) && { opacity: 0.8 }]}
+              accessibilityState={{ disabled: authBusy, busy: googleLoading }}
+              style={({ pressed }) => [styles.googleBtn, (pressed || authBusy) && { opacity: 0.6 }]}
               onPress={handleGoogle}
-              disabled={googleLoading}
+              disabled={authBusy}
             >
               {googleLoading ? (
                 <ActivityIndicator size="small" color={Colors.gray700} />
               ) : (
-                <FontAwesome name="google" size={18} color="#EA4335" />
+                <FontAwesome name="google" size={18} color={Colors.authGoogleRed} />
               )}
               <Text style={styles.googleBtnText}>Continue with Google</Text>
             </Pressable>}
 
             <View style={styles.trustRow}>
               <Feather name="shield" size={14} color={Colors.success} />
-              <Text style={styles.trustText}>Evaluated by trusted teachers  {"\u00B7"}  🇮🇳 Made in India</Text>
+              <Text style={styles.trustText}>Evaluated by trusted teachers  {"\u00B7"}</Text>
+              <View style={styles.flag} accessible={false}>
+                <View style={[styles.flagBand, { backgroundColor: Colors.authFlagSaffron }]} />
+                <View style={[styles.flagBand, styles.flagMid]}><View style={styles.flagChakra} /></View>
+                <View style={[styles.flagBand, { backgroundColor: Colors.authFlagGreen }]} />
+              </View>
+              <Text style={styles.trustText}>Made in India</Text>
             </View>
             <RightsFooter />
           </View>
@@ -366,44 +409,48 @@ const styles = StyleSheet.create({
   },
   homeText: { fontSize: 15, fontFamily: "Inter_500Medium", color: Colors.gray600 },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, justifyContent: "center" },
-  column: { width: "100%", maxWidth: 440, alignSelf: "center" },
+  column: { width: "100%", maxWidth: 420, alignSelf: "center" },
   logo: { width: 170, height: 124, alignSelf: "center", marginBottom: 10 },
-  // subtitle: { textAlign: "center", fontSize: 14, marginBottom: 32 }, — space now taken by the trust labels
-  subtitle: { textAlign: "center", fontSize: 14, marginBottom: 14 },
-  trustLabels: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: 26 },
-  trustLabel: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: "rgba(102,126,234,0.08)", borderWidth: 1, borderColor: "rgba(102,126,234,0.22)" },
-  trustLabelIcon: { fontSize: 12 },
-  trustLabelText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: Colors.authInk },
+  subtitle: { textAlign: "center", fontSize: 14, marginBottom: 26 },
   subtitleDark: { color: Colors.authInk, fontFamily: "Inter_500Medium" },
   subtitleMuted: { color: Colors.gray400, fontFamily: "Inter_500Medium" },
   subtitleAccent: { color: Colors.authAccent, fontFamily: "Inter_500Medium" },
-  heading: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: Colors.gray900, marginBottom: 12 },
-  tabRow: { flexDirection: "row", gap: 12, marginBottom: 18 },
-  tab: {
-    flex: 1, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    borderRadius: 14, borderWidth: 1.5, borderColor: Colors.gray200, backgroundColor: Colors.gray50,
+  modeRow: { flexDirection: "row", gap: 12, marginBottom: 22 },
+  modeTab: {
+    flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center",
+    borderRadius: 12, borderWidth: 1.5, borderColor: Colors.gray200, backgroundColor: Colors.gray50,
   },
-  tabActive: {
+  modeTabActive: {
     backgroundColor: Colors.primary, borderColor: Colors.primary,
     ...platformShadow(Colors.primary, 0, 3, 0.25, 6), elevation: 3,
   },
-  tabText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: Colors.gray700 },
-  tabTextActive: { color: Colors.white },
+  modeText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: Colors.gray700 },
+  modeTextActive: { color: Colors.white },
+  label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: Colors.gray700, marginBottom: 8 },
+  inputError: { borderColor: Colors.authErrorBorder },
   errorBanner: {
     flexDirection: "row", alignItems: "flex-start", gap: 8,
-    backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA",
-    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12,
+    backgroundColor: Colors.authErrorBg, borderWidth: 1, borderColor: Colors.authErrorBorder,
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 14,
   },
-  errorText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: "#B91C1C", lineHeight: 18 },
+  errorText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: Colors.authErrorText, lineHeight: 18 },
+  altRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6, marginTop: -6, marginBottom: 14 },
+  altOr: { fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.gray500 },
+  altBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 6 },
+  altText: { fontSize: 14, fontFamily: "Inter_500Medium", color: Colors.primary },
+  flag: { width: 18, height: 12, borderRadius: 2, overflow: "hidden", borderWidth: 0.5, borderColor: Colors.gray200 },
+  flagBand: { flex: 1 },
+  flagMid: { backgroundColor: Colors.white, alignItems: "center", justifyContent: "center" },
+  flagChakra: { width: 3, height: 3, borderRadius: 2, backgroundColor: Colors.authFlagChakra },
   phoneRow: {
     flexDirection: "row", borderWidth: 1, borderColor: Colors.gray200,
-    borderRadius: 14, backgroundColor: Colors.white, marginBottom: 16, overflow: "hidden",
+    borderRadius: 12, backgroundColor: Colors.white, marginBottom: 16, overflow: "hidden",
   },
   phonePrefix: {
-    paddingHorizontal: 16, justifyContent: "center", borderRightWidth: 1,
-    borderRightColor: Colors.gray200, backgroundColor: Colors.gray50,
+    paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 8, borderRightWidth: 1,
+    borderRightColor: Colors.gray200, backgroundColor: Colors.primaryUltraLight,
   },
-  phonePrefixText: { fontSize: 15, fontFamily: "Inter_500Medium", color: Colors.gray700 },
+  phonePrefixText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: Colors.primary },
   phoneInput: { flex: 1, minHeight: 52, paddingHorizontal: 14, fontSize: 15, fontFamily: "Inter_400Regular", color: Colors.gray900 },
   emailInput: {
     minHeight: 52, borderWidth: 1, borderColor: Colors.gray200, borderRadius: 14,

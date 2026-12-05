@@ -9,6 +9,12 @@ The user wants the mobile main page in the format of their EDUwAI website login 
 
 **How to apply:** Keep future entry-page changes consistent with that reference, adapted to phone-sized screens. Do not treat this visual request as permission to redesign authenticated study screens or change OAuth behavior.
 
+The updated December 5, 2026 web handoff supersedes the old Phone/Email tab presentation: Sign up/Login are presentation modes, Login defaults to phone with a compact email alternate action, and signup is phone-only. The user explicitly requested UI changes while retaining the existing shared web/GCP APIs.
+
+**Why:** The user supplied the revised web login screenshot and handoff and limited this request to UI changes.
+
+**How to apply:** Use the revised reference for entry-page work without treating its broader authentication checklist as permission to rewrite sessions, OTP transport, or native OAuth. Preserve native store-policy availability rules.
+
 When matching the authenticated study banner to the web version, reuse its visual theme and relevant API behavior, not its web navigation or profile placement. Preserve the mobile banner's compact size and layout; Profile remains a separate mobile tab.
 
 **Why:** The user repeatedly distinguished web styling from mobile architecture and explicitly asked not to change the mobile layout.
