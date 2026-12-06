@@ -11,7 +11,7 @@ function load(file, scope = {}) {
     fileName: path.join(__dirname, file),
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: false },
   }).outputText;
-  vm.runInNewContext(code, { exports, FormData, Blob, TextEncoder, ...scope });
+  vm.runInNewContext(code, { exports, AbortController, FormData, Blob, TextEncoder, ...scope });
   return exports;
 }
 

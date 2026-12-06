@@ -24,7 +24,7 @@ import RecentQuestionsPanel from "@/components/study/RecentQuestionsPanel";
 import { useRecentQuestions } from "@/hooks/useRecentQuestions";
 import { useSourceSettings } from "@/hooks/useSourceSettings";
 import DashboardEntry from "@/components/onboarding/DashboardEntry";
-import { resolveStudyLanguage, type StudyAnswerContext } from "@/services/studyResources";
+import { resolveStudyLanguage, resolveTutorLanguage, type StudyAnswerContext } from "@/services/studyResources";
 import { HomeBanner, UpgradeModal } from "@/components/shared/HomeBanner";
 import { useAuth } from "@/context/auth";
 import { useBannerUsage } from "@/hooks/useBannerUsage";
@@ -411,6 +411,7 @@ function OwnBooksScreen() {
       setStudyContext({
         id: `${selectedDoc.id}:${Date.now()}`, question: originalQuestion, answer: finalRes.answer,
         language: resolveStudyLanguage(finalRes.answer_language ?? finalRes.language, user?.medium, finalRes.answer),
+        tutorLanguage: resolveTutorLanguage(finalRes.language ?? finalRes.answer_language, user?.medium, finalRes.answer),
         bookTitle, pageNumber: finalRes.sources?.[0]?.page ?? null,
         orgSubdomain: user?.orgId ? user.orgSubdomain : undefined,
       });

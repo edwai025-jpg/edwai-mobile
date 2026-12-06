@@ -1,13 +1,13 @@
 import { platformShadow } from "@/constants/shadow";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { STUDY_ACTION_COLORS } from "@/constants/studyActionColors";
 import { useTheme } from "@/context/theme";
 import { useStudyAudio } from "@/hooks/useStudyAudio";
 import {
-  studyResources,
+  studyResources, tutorBalanceLabel, tutorQuotaExhausted,
   type ExplainQuota,
   type ReportPayload,
   type StudyAnswerContext,
@@ -17,11 +17,12 @@ import StudyFlashcards from "./StudyFlashcards";
 import StudyQuizModal from "./StudyQuizModal";
 import StudyReportForm from "./StudyReportForm";
 import { useStudyRequests } from "./studyRequests";
+import TutorAudioHost from "./TutorAudioHost";
 
 type Tone = { bg: string; border: string; text: string };
 
 function ActionButton({
-  tone, label, icon, onPress, disabled, bold, a11yLabel, children,
+  tone, label, icon, onPress, disabled, bold, a11yLabel, children, loading,
 }: {
   tone: Tone;
   label: string;
@@ -31,6 +32,7 @@ function ActionButton({
   bold?: boolean;
   a11yLabel?: string;
   children?: React.ReactNode;
+  loading?: boolean;
 }) {
   return (
     <Pressable
@@ -42,7 +44,7 @@ function ActionButton({
       style={[s.btn, { backgroundColor: tone.bg, borderColor: tone.border }, disabled && { opacity: 0.5 }]}
     >
       <View style={s.inner}>
-        <Ionicons name={icon} size={bold ? 14 : 16} color={tone.text} />
+        {loading ? <ActivityIndicator size="small" color={tone.text} /> : <Ionicons name={icon} size={bold ? 14 : 16} color={tone.text} />}
         <Text style={[s.label, { color: tone.text, fontFamily: bold ? "Inter_700Bold" : "Inter_600SemiBold" }]}>{label}</Text>
       </View>
       {children}
@@ -114,9 +116,9 @@ export default function StudyResources({ context, accessToken }: { context: Stud
   const notes = useMemo(() => {
     const out: string[] = [];
     const words = context.answer.trim().split(/\s+/).length;
-    if (words > 400) out.push("Long answers are abbreviated when spoken.");
-    if (/\$|\\\(|\\\[|\\frac/.test(context.answer)) out.push("Formulas are omitted from audio.");
-    if (/odia|oriya|^or$/i.test(context.language)) out.push("Odia audio falls back to English.");
+    if (words > 400) out.push("Read Aloud may abbreviate long answers.");
+    if (/\$|\\\(|\\\[|\\frac/.test(context.answer)) out.push("Read Aloud omits formulas. Tutor receives the complete answer, including notation.");
+    if (/odia|oriya|^or$/i.test(context.language)) out.push("Read Aloud may fall back to English for Odia.");
     return out;
   }, [context.answer, context.language]);
 
@@ -125,10 +127,11 @@ export default function StudyResources({ context, accessToken }: { context: Stud
   const r = audio.readState;
   const t = audio.tutorState;
   const readBusy = r === "loading" || r === "playing" || r === "paused";
-  const readDisabled = r === "loading" || t === "loading" || t === "playing";
+  const readDisabled = r === "loading" || t === "loading" || t === "playing" || t === "paused";
   const tutorDisabled = readBusy || t === "loading";
-  const exhausted = quota !== null && (!quota.allowed || quota.remaining <= 0) && t === "idle";
-  const amber = quota !== null && quota.remaining >= 1 && quota.remaining <= 3;
+  const exhausted = tutorQuotaExhausted(quota) && t === "idle";
+  const monthly = quota?.monthly_remaining ?? quota?.remaining;
+  const amber = monthly != null && monthly >= 1 && monthly <= 3;
   const readLabel = r === "loading" ? "Loading…" : r === "playing" ? "Pause" : r === "paused" ? "Resume" : "Read Aloud";
   const readIcon: keyof typeof Ionicons.glyphMap = r === "playing" ? "pause" : r === "paused" ? "play" : "volume-high-outline";
   const tutorLabel =
@@ -148,16 +151,19 @@ export default function StudyResources({ context, accessToken }: { context: Stud
 
   return (
     <View>
-      {audio.transcript ? (
-        <View style={[s.transcript, { backgroundColor: c.tutor.bg, borderColor: c.tutor.border }]} accessibilityLiveRegion="polite">
-          <Text style={[s.tText, { color: isDark ? "#f3e8ff" : "#581c87" }]}>
+      <TutorAudioHost ref={audio.tutorHostRef} onNotice={audio.onTutorNotice} />
+      {audio.transcript && !audio.error ? (
+        <View style={[s.transcript, { backgroundColor: c.read.bg, borderColor: c.read.border }]} accessibilityLiveRegion="polite">
+          <Text style={[s.tText, { color: c.read.text }]}>
             <Text style={{ fontFamily: "Inter_700Bold" }}>Explanation: </Text>
             {audio.transcript}
           </Text>
         </View>
       ) : null}
       {audio.error ? (
-        <Text style={s.error} accessibilityLiveRegion="polite">{audio.error}</Text>
+        <View style={[s.transcript, { borderColor: c.amberText, backgroundColor: c.tutor.quotaBg }]}>
+          <Text style={[s.tText, { color: c.amberText }]} accessibilityRole="alert" accessibilityLiveRegion="polite">{audio.error}</Text>
+        </View>
       ) : null}
       {notes.length ? <Text style={[s.note, { color: muted }]}>{notes.join(" ")}</Text> : null}
 
@@ -167,27 +173,28 @@ export default function StudyResources({ context, accessToken }: { context: Stud
 
         {exhausted ? (
           <View style={[s.btn, { backgroundColor: c.tutor.bg, borderColor: c.tutor.border }]} accessibilityRole="text">
-            <Text style={[s.label, { color: c.tutor.text, fontFamily: "Inter_600SemiBold" }]}>Voice limit reached</Text>
+            <Text style={[s.label, { color: c.tutor.text, fontFamily: "Inter_600SemiBold" }]}>Tutor limit reached{quota ? ` · ${tutorBalanceLabel(quota)}` : ""}</Text>
           </View>
         ) : (
           <ActionButton
             tone={c.tutor}
             label={tutorLabel}
+            loading={t === "loading"}
             icon={tutorIcon}
             disabled={tutorDisabled}
             onPress={() => { audio.tutor(); }}
-            a11yLabel={quota && t === "idle" ? `Tutor Explanation, ${quota.remaining} of ${quota.limit} voice explanations left` : tutorLabel}
+            a11yLabel={readBusy ? "Stop Read Aloud first" : quota && t === "idle" ? `Tutor Explanation, ${tutorBalanceLabel(quota)}` : tutorLabel}
           >
             {quota ? (
               <View style={[s.quota, { backgroundColor: c.tutor.quotaBg, borderLeftColor: c.tutor.quotaDivider }]} importantForAccessibility="no-hide-descendants">
                 <Text style={[s.label, { color: amber ? c.amberText : c.tutor.quotaText, fontFamily: "Inter_600SemiBold" }]}>
-                  {quota.remaining}/{quota.limit}
+                  {tutorBalanceLabel(quota)}
                 </Text>
               </View>
             ) : null}
           </ActionButton>
         )}
-        {stop(t === "playing" || t === "paused")}
+        {stop(t === "loading" || t === "playing" || t === "paused")}
 
         <ActionButton tone={c.quiz} label="Quiz Me" icon="create-outline" onPress={() => setQuizOpen(true)} />
         {hasQuestion ? (
@@ -236,7 +243,7 @@ const s = StyleSheet.create({
   },
   inner: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, paddingVertical: 10, flexShrink: 1, minWidth: 0 },
   label: { fontSize: 14, flexShrink: 1 },
-  quota: { alignSelf: "stretch", justifyContent: "center", paddingHorizontal: 12, borderLeftWidth: 1 },
+  quota: { alignSelf: "stretch", justifyContent: "center", paddingHorizontal: 12, borderLeftWidth: 1, maxWidth: "65%", flexShrink: 1 },
   transcript: { borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 12 },
   tText: { fontSize: 14, lineHeight: 21, fontFamily: "Inter_400Regular" },
   error: { color: "#e11d48", fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 10 },

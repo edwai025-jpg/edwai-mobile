@@ -44,25 +44,25 @@ test("binary MP3/WAV and base64 UTF-8 transcript are decoded without corrupting 
         headers: { "content-type": mime, "x-explain-text": Buffer.from(transcript).toString("base64") },
       });
     });
-    const result = await c.studyResources.audio("test-token", "tutor", "**Answer** $x$", "telugu");
+    const result = await c.studyResources.audio("test-token", "read", "**Answer** $x$", "telugu");
     assert.equal(result.mime, mime);
     assert.deepEqual(Array.from(result.bytes), [255, 251, 0, 128]);
     assert.equal(result.transcript, transcript);
-    assert.deepEqual(JSON.parse(calls[0].options.body), { text: "Answer", language: "telugu" });
+    assert.deepEqual(JSON.parse(calls[0].options.body), { text: "Answer", language_code: "te-IN" });
     await c.studyResources.audio("test-token", "read", "Answer", "hindi");
     assert.deepEqual(JSON.parse(calls[1].options.body), { text: "Answer", language_code: "hi-IN" });
     assert.ok(!calls[0].url.includes("test-token"));
   }
 });
 
-test("structured binary-route quota error retains its details, and is not automatically retried", async () => {
+test("structured quota read errors retain their details and are not automatically retried", async () => {
   let calls = 0;
   const c = client(async () => {
     calls++;
     return new Response(JSON.stringify({ detail: { quota_exceeded: true, explain_limit: 10, explains_used: 10, message: "Voice limit reached" } }), { status: 429 });
   });
   await assert.rejects(c.withStudyAuth("test", async () => { throw new Error("must not refresh"); },
-    token => c.studyResources.audio(token, "tutor", "Answer", "english")), error =>
+    token => c.studyResources.quota(token)), error =>
     error.statusCode === 429 && error.data.detail.quota_exceeded && error.message === "Voice limit reached");
   assert.equal(calls, 1);
 });
@@ -144,4 +144,39 @@ test("preview transport forwards audio bytes and explanation header privately", 
   assert.deepEqual(bytes, data);
   assert.equal(headers["x-explain-text"], transcript);
   assert.equal(headers["cache-control"], "private, no-store");
+});
+test("preview proxy forwards progressive NDJSON immediately with auth, query and cancellation", async () => {
+  let handler, forwarded, firstWritten = false, headersFlushed = false, ended = false, close;
+  const chunks = [], headers = {};
+  const first = '{"type":"preparing"}\n', last = '{"type":"done","chunks":1}\n';
+  const encoder = new TextEncoder();
+  load("../../api-server/src/routes/proxy.ts", {
+    require: () => ({ default: { raw: () => (_req, _res, next) => next() }, Router: () => ({ all: (_pattern, _middleware, fn) => { handler = fn; } }) }),
+    fetch: async (url, options) => {
+      forwarded = { url, options };
+      let index = 0;
+      return new Response(new ReadableStream({ pull(controller) {
+        if (index === 0) { index++; controller.enqueue(encoder.encode(first)); }
+        else if (index === 1) {
+          assert.equal(firstWritten, true, "proxy must write the first event before consuming the tail");
+          index++; controller.enqueue(encoder.encode(last));
+        } else controller.close();
+      } }, { highWaterMark: 0 }), { headers: { "content-type": "application/x-ndjson" } });
+    },
+  });
+  await handler({ params: { 0: "explain" }, originalUrl: "/api/edwai/explain?progressive=true",
+    headers: { authorization: "Bearer fixture" }, method: "POST", body: { text: "Answer", language: "english" } }, {
+    status: code => assert.equal(code, 200),
+    set: values => Object.assign(headers, values), flushHeaders: () => { headersFlushed = true; },
+    write: chunk => { assert.equal(headersFlushed, true); firstWritten = true; chunks.push(new TextDecoder().decode(chunk)); },
+    on: (_event, callback) => { close = callback; }, once: () => {},
+    end: () => { ended = true; },
+  });
+  assert.equal(chunks.join(""), first + last);
+  assert.equal(ended, true);
+  assert.match(forwarded.url, /\/api\/explain\?progressive=true$/);
+  assert.equal(forwarded.options.headers.authorization, "Bearer fixture");
+  assert.equal(headers["content-type"], "application/x-ndjson");
+  assert.equal(headers["cache-control"], "private, no-store, no-transform");
+  assert.equal(typeof close, "function");
 });

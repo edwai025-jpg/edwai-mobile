@@ -22,11 +22,14 @@ async function proxyHandler(req: any, res: any) {
   if (typeof req.headers["x-org-subdomain"] === "string") {
     forwardHeaders["x-org-subdomain"] = req.headers["x-org-subdomain"];
   }
+  const controller = new AbortController();
+  res.once?.("close", () => { if (!res.writableEnded) controller.abort(); });
 
   try {
     const init: RequestInit = {
       method: req.method,
       headers: forwardHeaders,
+      signal: controller.signal,
     };
     if (req.method !== "GET" && req.method !== "HEAD") {
       init.body = multipart ? req.body : req.body === undefined ? undefined : JSON.stringify(req.body);
@@ -37,13 +40,14 @@ async function proxyHandler(req: any, res: any) {
 
     res.status(upstream.status);
 
-    if (contentType.includes("text/event-stream")) {
+    if (contentType.includes("text/event-stream") || contentType.includes("application/x-ndjson")) {
       res.set({
-        "content-type": "text/event-stream",
-        "cache-control": "no-cache",
+        "content-type": contentType,
+        "cache-control": "private, no-store, no-transform",
         "connection": "keep-alive",
         "x-accel-buffering": "no",
       });
+      res.flushHeaders?.();
 
       if (!upstream.body) {
         res.end();
@@ -52,7 +56,7 @@ async function proxyHandler(req: any, res: any) {
 
       const reader = (upstream.body as ReadableStream<Uint8Array>).getReader();
 
-      req.on("close", () => {
+      res.on?.("close", () => {
         reader.cancel().catch(() => {});
       });
 
@@ -82,7 +86,10 @@ async function proxyHandler(req: any, res: any) {
     res.set("content-type", contentType);
     res.send(text);
   } catch {
-    res.status(502).json({ detail: "Proxy error — upstream unreachable" });
+    // Once streaming started, close the interrupted transport rather than
+    // appending JSON that could be mistaken for a successful Tutor completion.
+    if (res.headersSent) res.end();
+    else if (!controller.signal.aborted) res.status(502).json({ detail: "Proxy error — upstream unreachable" });
   }
 }
 

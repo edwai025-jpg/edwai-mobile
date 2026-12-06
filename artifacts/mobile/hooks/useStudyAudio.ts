@@ -3,13 +3,11 @@ import { AppState, Platform } from "react-native";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import * as FileSystem from "expo-file-system/legacy";
 import { useAuth } from "@/context/auth";
-import { ApiError } from "@/services/api";
-import { studyResources, withStudyAuth, type ExplainQuota, type StudyAnswerContext, type StudyAudio } from "@/services/studyResources";
+import { studyResources, withStudyAuth, type StudyAnswerContext, type StudyAudio } from "@/services/studyResources";
+import { useTutorAudio, type TutorState } from "./useTutorAudio";
 
-type Kind = "read" | "tutor";
-export type StudyPlaybackState = "idle" | "loading" | "playing" | "paused" | "replay";
+export type StudyPlaybackState = TutorState;
 type AudioFile = { uri: string; dispose: () => Promise<void> };
-
 async function storeAudio(audio: StudyAudio): Promise<AudioFile> {
   if (Platform.OS === "web") {
     const uri = URL.createObjectURL(new Blob([new Uint8Array(audio.bytes).buffer], { type: audio.mime }));
@@ -20,169 +18,89 @@ async function storeAudio(audio: StudyAudio): Promise<AudioFile> {
   const uri = `${FileSystem.cacheDirectory}study-audio-${Date.now()}-${Math.random().toString(36).slice(2)}.${suffix}`;
   let binary = "";
   for (let i = 0; i < audio.bytes.length; i += 8192) binary += String.fromCharCode(...audio.bytes.subarray(i, i + 8192));
-  try {
-    await FileSystem.writeAsStringAsync(uri, btoa(binary), { encoding: FileSystem.EncodingType.Base64 });
-  } catch (error) {
-    await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
-    throw error;
-  }
+  try { await FileSystem.writeAsStringAsync(uri, btoa(binary), { encoding: FileSystem.EncodingType.Base64 }); }
+  catch (error) { await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {}); throw error; }
   return { uri, dispose: () => FileSystem.deleteAsync(uri, { idempotent: true }) };
 }
 
-/** One player, private downloaded bytes, no microphone access or persisted protected audio. */
+/** Read Aloud keeps its existing file player; Tutor owns an ordered PCM session. */
 export function useStudyAudio(context: StudyAnswerContext, accessToken: string) {
   const { refreshAccessToken } = useAuth();
+  const tutor = useTutorAudio(context, accessToken);
+  const tutorRef = useRef(tutor); tutorRef.current = tutor;
   const player = useAudioPlayer(null, { updateInterval: 200 });
   const status = useAudioPlayerStatus(player);
   const [readState, setReadState] = useState<StudyPlaybackState>("idle");
-  const [tutorState, setTutorState] = useState<StudyPlaybackState>("idle");
-  const [active, setActive] = useState<Kind | null>(null);
-  const [transcript, setTranscript] = useState("");
+  const readRef = useRef<StudyPlaybackState>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [generationRevision, setGenerationRevision] = useState(0);
-  const [quotaDenied, setQuotaDenied] = useState<ExplainQuota | null>(null);
-  const activeRef = useRef<Kind | null>(null);
-  const files = useRef<Partial<Record<Kind, AudioFile>>>({});
-  const states = useRef({ read: readState, tutor: tutorState });
-  states.current = { read: readState, tutor: tutorState };
-  const version = useRef(0);
+  const file = useRef<AudioFile | null>(null);
+  const version = useRef(0), busy = useRef(false);
   const controller = useRef<AbortController | null>(null);
-  const busy = useRef(false);
-  const startTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const stateFor = useCallback((kind: Kind, value: StudyPlaybackState) => {
-    states.current[kind] = value;
-    (kind === "read" ? setReadState : setTutorState)(value);
-  }, []);
-  const clearStartTimer = useCallback(() => {
-    if (startTimer.current) clearTimeout(startTimer.current);
-    startTimer.current = null;
-  }, []);
-  const stop = useCallback(() => {
-    version.current++;
-    controller.current?.abort();
-    controller.current = null;
-    busy.current = false;
-    clearStartTimer();
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stateFor = useCallback((value: StudyPlaybackState) => { readRef.current = value; setReadState(value); }, []);
+  const clearTimer = useCallback(() => { if (timer.current) clearTimeout(timer.current); timer.current = null; }, []);
+  const stopRead = useCallback(() => {
+    version.current++; controller.current?.abort(); controller.current = null; busy.current = false; clearTimer();
     try { player.pause(); void player.seekTo(0).catch(() => {}); } catch {}
-    const kind = activeRef.current;
-    if (kind) stateFor(kind, kind === "tutor" && files.current.tutor ? "replay" : "idle");
-    activeRef.current = null;
-    setActive(null);
-  }, [player, stateFor, clearStartTimer]);
-
+    stateFor("idle");
+  }, [player, clearTimer, stateFor]);
+  const stop = useCallback(() => { stopRead(); tutorRef.current.stop(); }, [stopRead]);
   useEffect(() => {
-    const sub = AppState.addEventListener("change", state => {
-      if (state !== "active") stop();
-    });
-    const hidden = () => { if (document.hidden) stop(); };
+    const sub = AppState.addEventListener("change", state => { if (state !== "active") stopRead(); });
+    const hidden = () => { if (document.hidden) stopRead(); };
     if (Platform.OS === "web") document.addEventListener("visibilitychange", hidden);
     return () => {
-      sub.remove();
-      if (Platform.OS === "web") document.removeEventListener("visibilitychange", hidden);
-      version.current++;
-      controller.current?.abort();
-      clearStartTimer();
+      sub.remove(); if (Platform.OS === "web") document.removeEventListener("visibilitychange", hidden);
+      version.current++; controller.current?.abort(); clearTimer();
       try { player.pause(); } catch {}
-      // useAudioPlayer releases the native player on unmount.
-      Object.values(files.current).forEach(file => { void file?.dispose().catch(() => {}); });
-      files.current = {};
+      void file.current?.dispose().catch(() => {}); file.current = null;
+      busy.current = false; readRef.current = "idle";
     };
-  }, [player, stop, clearStartTimer]);
-
+  }, [context.id, context.answer, player, stopRead, clearTimer]);
+  useEffect(() => { setReadState("idle"); setError(null); }, [context.id, context.answer]);
   useEffect(() => {
-    const kind = activeRef.current;
-    if (!kind) return;
-    if (status.playbackState === "error") {
-      stop();
-      setError("Audio playback failed. Tap the audio action to retry the downloaded file.");
-    } else if (status.playing) {
-      clearStartTimer();
-      stateFor(kind, "playing");
-    } else if (status.didJustFinish && states.current[kind] !== "loading") {
-      clearStartTimer();
-      activeRef.current = null;
-      setActive(null);
-      stateFor(kind, kind === "tutor" ? "replay" : "idle");
-    } else if (states.current[kind] === "playing") {
-      stateFor(kind, "paused"); // Includes OS interruptions / disconnected headphones.
-    }
-  }, [status.playing, status.didJustFinish, status.playbackState, stateFor, stop, clearStartTimer]);
+    if (readRef.current === "idle") return;
+    if (status.playbackState === "error") { stopRead(); setError("Audio playback failed. Tap Read Aloud to retry the downloaded file."); }
+    else if (status.playing) { clearTimer(); stateFor("playing"); }
+    else if (status.didJustFinish && readRef.current !== "loading") { clearTimer(); stateFor("idle"); }
+    else if (readRef.current === "playing") stateFor("paused");
+  }, [status.playing, status.didJustFinish, status.playbackState, stopRead, stateFor, clearTimer]);
 
-  const operate = useCallback(async (kind: Kind) => {
-    const other = kind === "read" ? "tutor" : "read";
-    if (busy.current || (activeRef.current === other
-      && (kind === "tutor" || states.current[other] !== "paused"))) return;
-    const state = states.current[kind];
-    if (activeRef.current === kind && state === "playing") {
-      player.pause();
-      stateFor(kind, "paused");
-      return;
-    }
-    if (activeRef.current === other) stop();
-    const current = ++version.current;
-    const ctrl = new AbortController();
-    controller.current = ctrl;
-    const valid = () => current === version.current && !ctrl.signal.aborted;
-    busy.current = true;
-    setError(null);
-    activeRef.current = kind;
-    setActive(kind);
-    stateFor(kind, "loading");
+  const read = async () => {
+    if (busy.current || tutorRef.current.isBusy()) return;
+    if (readRef.current === "playing") { player.pause(); stateFor("paused"); return; }
+    const previous = readRef.current, id = ++version.current;
+    const ctrl = new AbortController(); controller.current = ctrl;
+    const valid = () => version.current === id && !ctrl.signal.aborted;
+    busy.current = true; setError(null); stateFor("loading");
     try {
-      if (!files.current[kind]) {
-        const audio = await withStudyAuth(accessToken, refreshAccessToken, token =>
-          studyResources.audio(token, kind, context.answer, context.language, ctrl.signal));
+      if (!file.current) {
+        const audio = await withStudyAuth(accessToken, refreshAccessToken,
+          token => studyResources.audio(token, "read", context.answer, context.language, ctrl.signal));
         if (!valid()) return;
-        // Generation may consume quota even if storage or playback later fails.
-        if (kind === "tutor") {
-          setTranscript(audio.transcript);
-          setGenerationRevision(revision => revision + 1);
-        }
-        const file = await storeAudio(audio);
-        if (!valid()) { await file.dispose(); return; }
-        files.current[kind] = file;
+        const stored = await storeAudio(audio);
+        if (!valid()) { await stored.dispose(); return; }
+        file.current = stored;
       }
-      if (Platform.OS !== "web") await setAudioModeAsync({
-        playsInSilentMode: true, shouldPlayInBackground: false,
-        interruptionMode: "doNotMix", shouldRouteThroughEarpiece: false,
-      });
+      if (Platform.OS !== "web") await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false,
+        interruptionMode: "doNotMix", shouldRouteThroughEarpiece: false });
       if (!valid()) return;
-      if (state !== "paused") {
-        player.replace({ uri: files.current[kind]!.uri });
-      }
+      if (previous !== "paused") player.replace({ uri: file.current.uri });
       player.play();
-      // "Pause" is shown only after actual playback starts, not merely after download.
-      startTimer.current = setTimeout(() => {
-        if (!valid() || states.current[kind] === "playing") return;
-        stop();
-        setError("Audio could not start. Tap the audio action to retry playback; no new generation is needed.");
+      timer.current = setTimeout(() => {
+        if (!valid() || readRef.current === "playing") return;
+        stopRead(); setError("Audio could not start. Tap Read Aloud again; no new download is needed.");
       }, 15_000);
     } catch (failure) {
-      if (!valid()) return;
-      if (kind === "tutor") {
-        setGenerationRevision(revision => revision + 1);
-        if (failure instanceof ApiError && failure.statusCode === 429) {
-          const detail = (failure.data as { detail?: { quota_exceeded?: boolean; explains_used?: number; explain_limit?: number } })?.detail;
-          const used = detail?.explains_used;
-          const limit = detail?.explain_limit;
-          if (detail?.quota_exceeded && typeof used === "number" && Number.isFinite(used) && used >= 0
-            && typeof limit === "number" && Number.isFinite(limit) && limit >= 0) {
-            setQuotaDenied({ allowed: false, used, limit, remaining: Math.max(0, limit - used) });
-          }
-        }
-      }
-      stateFor(kind, kind === "tutor" && files.current.tutor ? "replay" : "idle");
-      activeRef.current = null;
-      setActive(null);
-      setError(failure instanceof Error ? failure.message : "Could not load audio. Please try again.");
-    } finally {
-      if (current === version.current) busy.current = false;
-    }
-  }, [accessToken, context.answer, context.language, refreshAccessToken, player, stateFor, stop]);
-
-  return {
-    readState, tutorState, active, transcript, error, generationRevision, quotaDenied,
-    read: () => operate("read"), tutor: () => operate("tutor"), stop,
+      if (valid()) { stateFor("idle"); setError(failure instanceof Error ? failure.message : "Could not load audio."); }
+    } finally { if (id === version.current) busy.current = false; }
   };
+  const startTutor = () => {
+    if (busy.current || readRef.current !== "idle") return;
+    setError(null); void tutorRef.current.operate();
+  };
+  return { readState, tutorState: tutor.state, transcript: tutor.transcript, error: error || tutor.error,
+    generationRevision: tutor.revision, quotaDenied: tutor.quotaDenied,
+    tutorHostRef: tutor.hostRef, onTutorNotice: tutor.onNotice,
+    read, tutor: startTutor, stop };
 }

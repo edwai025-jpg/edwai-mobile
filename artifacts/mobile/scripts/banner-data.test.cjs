@@ -10,7 +10,7 @@ function load(file, scope = {}) {
   const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, file), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: false },
   }).outputText;
-  vm.runInNewContext(code, { exports, ...scope });
+  vm.runInNewContext(code, { exports, AbortController, ...scope });
   return exports;
 }
 const { getBannerUsage } = load("../services/bannerUsage.ts");

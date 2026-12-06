@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AnswerCard from "@/components/study/AnswerCard";
 import RightsFooter from "@/components/RightsFooter";
-import { resolveStudyLanguage, type StudyAnswerContext } from "@/services/studyResources";
+import { resolveStudyLanguage, resolveTutorLanguage, type StudyAnswerContext } from "@/services/studyResources";
 import QuestionComposer, { type QuestionComposerHandle } from "@/components/study/QuestionComposer";
 import RecentQuestionsPanel from "@/components/study/RecentQuestionsPanel";
 import { useRecentQuestions } from "@/hooks/useRecentQuestions";
@@ -485,6 +485,7 @@ function TextbooksScreen() {
       setStudyContext({
         id: `${selectedDoc.id}:${Date.now()}`, question: originalQuestion, answer: finalRes.answer,
         language: resolveStudyLanguage(finalRes.answer_language ?? finalRes.language, user?.medium, finalRes.answer),
+        tutorLanguage: resolveTutorLanguage(finalRes.language ?? finalRes.answer_language, user?.medium, finalRes.answer),
         bookTitle, pageNumber: finalRes.sources?.[0]?.page ?? null,
         orgSubdomain: user?.orgId ? user.orgSubdomain : undefined,
       });

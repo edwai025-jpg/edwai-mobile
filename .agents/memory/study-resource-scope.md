@@ -7,10 +7,10 @@ The user wants the web's five completed-answer actions inside the mobile Answer 
 
 **Why:** The user provided a source-based handoff and screenshot specifically for controls that appear and function after an answer is retrieved.
 
-**How to apply:** Tie all resources to a frozen completed-answer context, not the current editable question or book selector. Voice explanation quota is separate from question usage and displayed as remaining/limit. Replay never regenerates a tutor explanation. Reports are sent only after explicit submission; mastery is local. Do not automatically retry ambiguous explanation/report failures, since the backend may have consumed quota or saved the report.
+**How to apply:** Tie all resources to a frozen completed-answer context, not the current editable question or book selector. Tutor quota is separate from both question usage and voice transcription; include monthly and purchased balances without turning unknown purchased balances into zero. Replay never regenerates a tutor explanation. Reports are sent only after explicit submission; mastery is local. Do not automatically retry ambiguous explanation/report failures, since the backend may have consumed quota or saved the report.
 
-The handoff documents limited audio excerpts and formula stripping, and warns that Odia Explain audio may fall back to English. Browser fixtures are not evidence of real-device interruption handling or production authorization.
+The December 6, 2026 Tutor handoff supersedes the earlier completed-WAV/formula-stripping Tutor contract. Send raw answer notation to progressive Tutor, leave speech preparation to the backend, and retain only a completely validated stream for replay. Legacy Read Aloud has separate text preparation.
 
-**Why:** These are backend and verification limitations, not missing native layout features.
+**Why:** The user streamlined the existing shared backend and explicitly requested client-only parity without changing Android/iOS deployment dependencies.
 
-**How to apply:** Retain honest user-facing notices and distinguish browser checks from actual iOS/Android playback validation.
+**How to apply:** Preserve installed native packages and deployment configuration. The offline WebView audio bridge was chosen to avoid introducing another native PCM dependency. Do not replace the shared backend, introduce provider calls, or silently fall back to another generation request. Browser/unit fixtures are not evidence of physical-device audio-session or production-credit behavior.

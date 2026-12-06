@@ -4,8 +4,34 @@ export type StudyAnswerContext = {
   id: string; question: string; answer: string; language: string;
   bookTitle: string; pageNumber: number | null;
   orgSubdomain?: string | null;
+  tutorLanguage?: string;
 };
-export type ExplainQuota = { allowed: boolean; used: number; limit: number; remaining: number };
+export type ExplainQuota = {
+  allowed: boolean; used: number; limit: number; remaining: number;
+  monthly_remaining?: number; purchased_remaining?: number | null;
+  purchased_balance_available?: boolean; total_remaining?: number; period_end?: string | null;
+};
+export function parseExplainQuota(value: unknown): ExplainQuota {
+  const q = value as ExplainQuota;
+  if (!q || typeof q.allowed !== "boolean"
+    || ![q.used, q.limit, q.remaining].every(v => typeof v === "number" && Number.isFinite(v) && v >= 0)
+    || [q.monthly_remaining, q.purchased_remaining, q.total_remaining].some(v => v != null && (typeof v !== "number" || !Number.isFinite(v) || v < 0))) {
+    throw new Error("Tutor balance is unavailable.");
+  }
+  return q;
+}
+export function tutorBalanceLabel(q: ExplainQuota) {
+  const monthly = q.monthly_remaining ?? q.remaining;
+  const pack = q.purchased_remaining != null && q.purchased_balance_available !== false
+    ? `${q.purchased_remaining} pack` : "pack balance unavailable";
+  return `${monthly}/${q.limit} · ${pack}`;
+}
+export function tutorQuotaExhausted(q: ExplainQuota | null) {
+  // An unreadable pack balance is not proof of exhaustion. The POST can still
+  // provide the authoritative eligibility/temporary-unavailability response.
+  return !!q && !q.allowed && (q.monthly_remaining ?? q.remaining) <= 0
+    && q.purchased_remaining === 0 && q.purchased_balance_available !== false;
+}
 export type QuizQuestion = {
   question: string; options: string[]; correct: number; difficulty?: string; explanation?: string;
 };
@@ -35,6 +61,18 @@ export function resolveStudyLanguage(answerLanguage?: string, medium?: string, t
     [/[\u0b00-\u0b7f]/, "odia"], [/[\u0600-\u06ff]/, "urdu"],
   ];
   return scripts.find(([script]) => script.test(text))?.[1] ?? "english";
+}
+export function resolveTutorLanguage(answerLanguage?: string, medium?: string, text = ""): string {
+  // Tutor's supported set differs from legacy Read Aloud (which also has Urdu).
+  const supported = (value?: string) => {
+    const resolved = value ? resolveStudyLanguage(value) : undefined;
+    const normalized = value?.trim().toLowerCase().replace(/\s+medium$/, "");
+    const recognized = normalized && (normalized in languages || Object.values(languages).some(code =>
+      code.toLowerCase() === normalized || code.slice(0, 2) === normalized));
+    return recognized && resolved !== "urdu" ? resolved : undefined;
+  };
+  return supported(answerLanguage) ?? supported(medium)
+    ?? (resolveStudyLanguage(undefined, undefined, text) === "urdu" ? "english" : resolveStudyLanguage(undefined, undefined, text));
 }
 export function plainStudyText(text: string): string {
   return text.replace(/\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g, " ")
@@ -68,7 +106,8 @@ export async function withStudyAuth<T>(
 ): Promise<T> {
   try { return await operation(token); }
   catch (error) {
-    if (!(error instanceof ApiError) || error.statusCode !== 401) throw error;
+    if (!(error instanceof ApiError) || error.statusCode !== 401
+      || (error.data as { stream_started?: boolean } | undefined)?.stream_started) throw error;
     return operation(await refreshAccessToken());
   }
 }
@@ -144,15 +183,12 @@ async function resourceRequest(
 export const studyResources = {
   quota: async (token: string, signal?: AbortSignal): Promise<ExplainQuota> => {
     const q = await resourceRequest(token, "/api/student/explain-quota", undefined, signal);
-    if (typeof q?.allowed !== "boolean" || ![q.used, q.limit, q.remaining].every(v => typeof v === "number" && Number.isFinite(v) && v >= 0)) {
-      throw new Error("Voice allowance is unavailable.");
-    }
-    return q;
+    return parseExplainQuota(q);
   },
-  audio: async (token: string, kind: "read" | "tutor", text: string, language: string, signal?: AbortSignal): Promise<StudyAudio> =>
-    resourceRequest(token, kind === "read" ? "/api/tts" : "/api/explain",
-      kind === "read" ? { text: plainStudyText(text), language_code: languages[language] ?? "en-IN" }
-        : { text: plainStudyText(text), language }, signal, true),
+  audio: async (token: string, kind: "read" | "tutor", text: string, language: string, signal?: AbortSignal): Promise<StudyAudio> => {
+    if (kind !== "read") throw new Error("Tutor requires progressive streaming; no legacy generation was requested.");
+    return resourceRequest(token, "/api/tts", { text: plainStudyText(text), language_code: languages[language] ?? "en-IN" }, signal, true);
+  },
   quiz: async (token: string, text: string, language: string, signal?: AbortSignal): Promise<QuizQuestion[]> =>
     validateQuiz(await resourceRequest(token, "/api/mcq", { text: plainStudyText(text), language }, signal)),
   flashcards: async (token: string, context: StudyAnswerContext, signal?: AbortSignal): Promise<Flashcard[]> => {
