@@ -266,7 +266,7 @@ export default function EducationEditModal({ visible, onClose }: Props) {
     let cancelled = false;
     setBoards([]);
     setBoardsLoading(true);
-    api.data.getBoards(stateId)
+    api.profile.getBoards(stateId)
       .then((d) => { if (!cancelled) setBoards(d.sort((a, b) => a.name.localeCompare(b.name))); })
       .catch(() => { if (!cancelled) showToast("err", "Could not load boards. Please close and reopen Academic Details to retry."); })
       .finally(() => { if (!cancelled) setBoardsLoading(false); });
@@ -278,7 +278,7 @@ export default function EducationEditModal({ visible, onClose }: Props) {
     let cancelled = false;
     setClasses([]);
     setClassesLoading(true);
-    api.data.getClassesForBoard(boardId)
+    api.profile.getClasses(boardId)
       .then((d) => { if (!cancelled) setClasses(d.sort((a, b) => a.name.localeCompare(b.name))); })
       .catch(() => { if (!cancelled) showToast("err", "Could not load classes. Please close and reopen Academic Details to retry."); })
       .finally(() => { if (!cancelled) setClassesLoading(false); });

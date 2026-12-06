@@ -1,11 +1,10 @@
 import { platformShadow } from "@/constants/shadow";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   StyleSheet,
@@ -16,31 +15,34 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { T } from "@/components/onboarding/ui";
+import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/auth";
 import api, { ApiError } from "@/services/api";
-
-const OTP_TIMER = 60;
+import { forgetChallenge, getActiveChallenge, recoverPendingChallenge, rememberChallenge, retryDeadline } from "@/services/otpChallenge";
 
 export default function OTPScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { verifyPhoneOtp, verifyEmailOtp } = useAuth();
-  const { type, value } = useLocalSearchParams<{ type: string; value: string }>();
+  const [challenge, setChallenge] = useState(getActiveChallenge);
+  const type = challenge?.type;
+  const value = challenge?.value;
 
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const [timer, setTimer] = useState(OTP_TIMER);
+  const [now, setNow] = useState(Date.now);
+  const [retryAt, setRetryAt] = useState(challenge?.retryAt ?? 0);
+  const timer = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const [errorMsg, setErrorMsg] = useState("");
   const refs = useRef<(TextInput | null)[]>([]);
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setTimer((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
+    if (!challenge) router.replace("/login");
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [challenge, router]);
 
   const handleOtpChange = (index: number, val: string) => {
     if (val.length > 1) {
@@ -67,6 +69,7 @@ export default function OTPScreen() {
   };
 
   const handleVerify = async () => {
+    if (loading || resending || !challenge) return;
     const otpCode = otp.join("");
     if (otpCode.length !== 6) {
       setErrorMsg("Please enter the complete 6-digit OTP");
@@ -75,15 +78,13 @@ export default function OTPScreen() {
     setErrorMsg("");
     setLoading(true);
     try {
-      let result: { profileComplete: boolean };
       if (type === "phone") {
-        result = await verifyPhoneOtp(value ?? "", otpCode);
+        await verifyPhoneOtp(value ?? "", otpCode);
       } else {
-        result = await verifyEmailOtp(value ?? "", otpCode);
+        await verifyEmailOtp(value ?? "", otpCode);
       }
-      if (!result.profileComplete) {
-        router.replace("/complete-profile");
-      }
+      forgetChallenge();
+      router.replace("/(tabs)");
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : "Invalid or expired OTP. Please try again.";
       setErrorMsg(msg);
@@ -95,19 +96,23 @@ export default function OTPScreen() {
   };
 
   const handleResend = async () => {
-    if (timer > 0) return;
+    if (timer > 0 || loading || resending || !challenge) return;
     setResending(true);
     setErrorMsg("");
     try {
-      if (type === "phone") {
-        await api.auth.sendPhoneOtp(value ?? "");
-      } else {
-        await api.auth.sendEmailOtp(value ?? "");
-      }
-      setTimer(OTP_TIMER);
+      const response = type === "phone"
+        ? await api.auth.sendPhoneOtp(value ?? "") : await api.auth.sendEmailOtp(value ?? "");
+      const next = rememberChallenge(challenge.type, challenge.value, response);
+      setChallenge(next);
+      setRetryAt(next.retryAt);
+      setNow(Date.now());
       setOtp(["", "", "", "", "", ""]);
       refs.current[0]?.focus();
     } catch (e) {
+      const pending = recoverPendingChallenge(challenge.type, challenge.value, e);
+      if (pending) { setChallenge(pending); setRetryAt(pending.retryAt); setNow(Date.now()); return; }
+      const deadline = retryDeadline(e);
+      if (deadline) { setRetryAt(deadline); setNow(Date.now()); }
       const msg = e instanceof ApiError ? e.message : "Failed to resend OTP. Try again.";
       setErrorMsg(msg);
     } finally {
@@ -116,6 +121,7 @@ export default function OTPScreen() {
   };
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
+  if (!challenge) return null;
 
   return (
     <View style={styles.root}>
@@ -127,9 +133,9 @@ export default function OTPScreen() {
       />
       <View style={[styles.orb1, { top: topInset }]} />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <KeyboardAwareScrollViewCompat style={{ flex: 1 }} bottomOffset={40} keyboardShouldPersistTaps="handled">
         <View style={[styles.container, { paddingTop: topInset + 20, paddingBottom: insets.bottom + 20 }]}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
+          <Pressable style={styles.backBtn} disabled={loading || resending} onPress={() => router.back()}>
             <Feather name="arrow-left" size={20} color={Colors.gray700} />
           </Pressable>
 
@@ -143,12 +149,13 @@ export default function OTPScreen() {
               OTP sent to{" "}
               <Text style={styles.valueText}>{value}</Text>
               {"\n"}
-              <Pressable onPress={() => router.back()}>
+              <Pressable disabled={loading || resending} onPress={() => router.back()}>
                 <Text style={styles.changeLink}>
                   {type === "phone" ? "Change number" : "Change email"}
                 </Text>
               </Pressable>
             </Text>
+            {!!challenge.notice && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{challenge.notice}</Text>}
 
             {/* Error banner */}
             {!!errorMsg && (
@@ -169,7 +176,11 @@ export default function OTPScreen() {
                   onChangeText={(v) => handleOtpChange(i, v)}
                   onKeyPress={({ nativeEvent }) => handleKeyPress(i, nativeEvent.key)}
                   keyboardType="number-pad"
-                  maxLength={1}
+                  maxLength={6}
+                  editable={!loading && !resending}
+                  textContentType="oneTimeCode"
+                  accessibilityLabel={`OTP digit ${i + 1}`}
+                  testID={`login-otp-${i + 1}`}
                   textAlign="center"
                   selectTextOnFocus
                 />
@@ -181,10 +192,10 @@ export default function OTPScreen() {
               {timer > 0 ? (
                 <Text style={styles.resendTimer}>
                   Resend OTP in{" "}
-                  <Text style={{ color: Colors.primary, fontFamily: "Inter_600SemiBold" }}>{timer}s</Text>
+                  <Text style={{ color: Colors.primary, fontFamily: "Inter_600SemiBold" }}>{Math.floor(timer / 60)}:{String(timer % 60).padStart(2, "0")}</Text>
                 </Text>
               ) : (
-                <Pressable onPress={handleResend} disabled={resending}>
+                <Pressable onPress={handleResend} disabled={resending || loading}>
                   {resending ? (
                     <ActivityIndicator size="small" color={Colors.primary} />
                   ) : (
@@ -198,7 +209,7 @@ export default function OTPScreen() {
             <Pressable
               style={({ pressed }) => [styles.verifyBtn, (pressed || loading) && { opacity: 0.8 }]}
               onPress={handleVerify}
-              disabled={loading}
+              disabled={loading || resending || otp.join("").length !== 6}
             >
               <LinearGradient
                 colors={[Colors.primary, Colors.secondary]}
@@ -215,7 +226,7 @@ export default function OTPScreen() {
             </Pressable>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollViewCompat>
     </View>
   );
 }
@@ -226,14 +237,14 @@ const styles = StyleSheet.create({
     position: "absolute", right: -60, width: 200, height: 200,
     borderRadius: 100, backgroundColor: Colors.primary, opacity: 0.1,
   },
-  container: { flex: 1, paddingHorizontal: 24 },
+  container: { flex: 1, paddingHorizontal: 24, maxWidth: 480, width: "100%", alignSelf: "center" },
   backBtn: {
     width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.white,
     alignItems: "center", justifyContent: "center",
     ...platformShadow("#000", 0, 2, 0.08, 4), elevation: 2, marginBottom: 24,
   },
   card: {
-    backgroundColor: Colors.white, borderRadius: 24, padding: 28,
+    backgroundColor: Colors.white, borderRadius: 24, padding: 20,
     ...platformShadow(Colors.navy, 0, 8, 0.12, 24), elevation: 8,
     borderWidth: 1, borderColor: Colors.gray200,
   },
@@ -266,7 +277,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", gap: 8, justifyContent: "center", marginBottom: 20,
   },
   otpBox: {
-    width: 46, height: 54, borderWidth: 2, borderColor: Colors.inputBorder,
+    flex: 1, minWidth: 0, height: 54, borderWidth: 2, borderColor: Colors.inputBorder,
     borderRadius: 12, backgroundColor: Colors.inputBg,
     fontSize: 22, fontFamily: "Inter_700Bold", color: Colors.gray900,
   },

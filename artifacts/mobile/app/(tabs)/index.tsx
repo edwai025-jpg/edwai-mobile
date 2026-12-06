@@ -29,6 +29,7 @@ import QuestionComposer, { type QuestionComposerHandle } from "@/components/stud
 import RecentQuestionsPanel from "@/components/study/RecentQuestionsPanel";
 import { useRecentQuestions } from "@/hooks/useRecentQuestions";
 import { useSourceSettings } from "@/hooks/useSourceSettings";
+import DashboardEntry from "@/components/onboarding/DashboardEntry";
 import { attachStudyPages, fetchStudyPages, streamedAnswerForDisplay } from "@/services/studyPages";
 import { HomeBanner, UpgradeModal } from "@/components/shared/HomeBanner";
 import { Colors } from "@/constants/colors";
@@ -209,7 +210,11 @@ const bp = StyleSheet.create({
 });
 
 /* ─── Main Screen ────────────────────────────────────────────────────────── */
-export default function TextbooksScreen() {
+export default function TextbooksEntry() {
+  return <DashboardEntry source="curated"><TextbooksScreen /></DashboardEntry>;
+}
+
+function TextbooksScreen() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const catalogRequest = useRef(0);

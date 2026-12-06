@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 
-import api, { ApiError, ApiUser } from "@/services/api";
+import api, { ApiError, ApiUser, SetupProfilePayload } from "@/services/api";
 import { credentialStorage } from "@/services/credentialStorage";
 import { supportPush } from "@/services/supportPush";
 import { supportStorageKey } from "@/services/supportSession";
@@ -36,7 +36,11 @@ export type UserProfile = {
   orgRole?: string | null;
   orgId?: number | null;
   orgName?: string | null;
+  orgSlug?: string | null;
+  orgPaymentType?: string | null;
   orgSubdomain?: string | null;
+  isAdmin?: boolean;
+  googleLinked?: boolean;
   authProvider?: string;
   phoneVerified?: boolean;
   emailVerified?: boolean;
@@ -64,6 +68,10 @@ export function apiUserToProfile(u: ApiUser): UserProfile {
     orgRole: u.org_role,
     orgId: u.org_id,
     orgName: u.org_name,
+    ...(u.org_slug !== undefined ? { orgSlug: u.org_slug } : {}),
+    ...(u.org_payment_type !== undefined ? { orgPaymentType: u.org_payment_type } : {}),
+    ...(u.is_admin !== undefined ? { isAdmin: u.is_admin } : {}),
+    ...(u.google_id !== undefined ? { googleLinked: u.google_id } : {}),
     orgSubdomain: u.org_subdomain,
     authProvider: u.auth_provider,
     phoneVerified: u.phone_verified,
@@ -99,6 +107,8 @@ type AuthState = {
     phone?: string;
   }, options?: { allowOwnResources?: boolean }) => Promise<UserProfile>;
   verifyProfilePhone: (phone: string, otp: string) => Promise<UserProfile>;
+  saveSetupProfile: (data: SetupProfilePayload) => Promise<{ user: UserProfile; learningTermsSaved: boolean }>;
+  verifySetupEmail: (email: string, otp: string) => Promise<{ rewardQuestionsAwarded: number }>;
   acceptOrgTerms: () => Promise<UserProfile>;
   requestCurriculum: (data: {
     state_id: number | null; board_id: number | null;
@@ -126,8 +136,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isRestored, setIsRestored] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isProfileComplete, setIsProfileComplete] = useState(false);
-  // Name-only Own Resources is allowed for this session, not permanent
-  // completion. A later sign-in still honors the server's completion flag.
+  // Retained for older callers. Dashboard readiness is source-aware and does
+  // not use this compatibility flag or legacy profile_complete as its gate.
   const [canUseOwnResources, setCanUseOwnResources] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -471,6 +481,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return applyServerUser(res.user, epoch);
   }, [runProfileRequest, applyServerUser]);
 
+  const saveSetupProfile = useCallback(async (data: SetupProfilePayload) => {
+    const epoch = sessionEpoch.current;
+    let res;
+    try {
+      res = await runProfileRequest(token => api.auth.saveProfile(token, data));
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.statusCode === 408 || error.statusCode >= 500) {
+        // The write may have committed. Reconcile the account without replaying
+        // the mutation or the independently committed curriculum request.
+        try {
+          const fresh = await runProfileRequest(token => api.auth.getMe(token));
+          if (fresh.id === user?.id) await applyServerUser(fresh, epoch);
+        } catch { /* Keep the original write error visible; never infer success. */ }
+      }
+      throw error;
+    }
+    if (!res.success || !res.user || res.user.id !== user?.id) throw new Error("Your profile save could not be confirmed. Please try again.");
+    const updated = await applyServerUser({ ...res.user, profile_complete: res.profile_complete }, epoch);
+    void queryClient.invalidateQueries();
+    return { user: updated, learningTermsSaved: res.learning_terms_saved === true };
+  }, [runProfileRequest, applyServerUser, queryClient, user?.id]);
+
+  const verifySetupEmail = useCallback(async (email: string, otp: string) => {
+    const epoch = sessionEpoch.current;
+    const res = await runProfileRequest(token => api.onboarding.verifyEmail(token, email, otp));
+    if (!res.success || res.user?.id !== user?.id || !res.user.email_verified) {
+      throw new Error("Email verification could not be confirmed. Please try again.");
+    }
+    await applyServerUser(res.user, epoch);
+    void queryClient.invalidateQueries();
+    return { rewardQuestionsAwarded: typeof res.reward_questions_awarded === "number" ? res.reward_questions_awarded : 0 };
+  }, [runProfileRequest, applyServerUser, queryClient, user?.id]);
+
   const acceptOrgTerms = useCallback(async () => {
     const epoch = sessionEpoch.current;
     const res = await runProfileRequest(token => api.auth.saveProfile(token, { terms_accepted: true }));
@@ -500,6 +543,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoggedIn,
         isProfileComplete,
         canUseOwnResources,
+        saveSetupProfile,
+        verifySetupEmail,
         user,
         accessToken,
         refreshAccessToken,

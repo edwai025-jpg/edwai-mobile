@@ -226,13 +226,48 @@ test("session restoration reconciles institute flags and ignores stale completio
   assert.equal(h.render().isProfileComplete, false);
   assert.equal(h.render().user.isPreRegistered, true);
 });
-test("route guard permits session-only own books but institute acceptance always takes priority", () => {
+test("route guard allows dashboard-first public setup but institute acceptance takes priority", () => {
   const { getAuthRedirect } = load("../services/authRouting.ts");
   const state = { isRestored: true, isLoggedIn: true, isProfileComplete: false };
-  assert.equal(getAuthRedirect(state, ["(tabs)", "my-docs"]), "/complete-profile");
+  assert.equal(getAuthRedirect(state, ["(tabs)", "my-docs"]), null);
+  assert.equal(getAuthRedirect(state, ["otp"]), "/(tabs)");
+  assert.equal(getAuthRedirect(state, ["complete-profile"]), "/(tabs)");
   assert.equal(getAuthRedirect({ ...state, canUseOwnResources: true }, ["(tabs)", "my-docs"]), null);
   assert.equal(getAuthRedirect({ ...state, canUseOwnResources: true, requiresOrgTerms: true }, ["(tabs)"]), "/complete-profile");
   assert.equal(getAuthRedirect({ ...state, isLoggedIn: false, canUseOwnResources: true }, ["(tabs)"]), "/login");
+});
+test("dashboard own save applies the same account and real terms acknowledgement without fabricating completion", async () => {
+  let payload;
+  const h = authHarness({ saveProfile: async (_token, data) => {
+    payload = data;
+    return { success: true, profile_complete: false, learning_terms_saved: true,
+      user: { id: 77, full_name: data.full_name, profile_complete: false, org_slug: "fixture", google_id: false } };
+  } }, seeded);
+  h.effects[0]();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  const result = await h.render().saveSetupProfile({ full_name: "New Student", learning_terms: {
+    accepted: true, terms_version: "from-status", privacy_notice_version: "from-status",
+  } });
+  assert.equal(result.user.id, 77);
+  assert.equal(result.user.orgSlug, "fixture");
+  assert.equal(result.user.googleLinked, false);
+  assert.equal(result.learningTermsSaved, true);
+  assert.equal(h.render().isProfileComplete, false);
+  assert.equal(payload.board_id, undefined);
+  assert.equal(h.values.get("edwai_access_token"), "fixture-token");
+});
+test("an ambiguous setup write reconciles the authoritative account without replaying PATCH", async () => {
+  let writes = 0, reads = 0;
+  const h = authHarness({
+    getMe: async () => { reads++; return { id: 77, full_name: reads > 1 ? "Committed Name" : "Ada", profile_complete: false }; },
+    saveProfile: async () => { writes++; throw new TypeError("Connection interrupted"); },
+  }, seeded);
+  h.effects[0]();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  await assert.rejects(h.render().saveSetupProfile({ full_name: "Committed Name" }), /interrupted/);
+  assert.equal(writes, 1);
+  assert.equal(reads, 2);
+  assert.equal(h.render().user.name, "Committed Name");
 });
 test("expired restored sessions with no refresh credential exit rather than retaining invalid cached auth", async () => {
   const { edwai_refresh_token: _unused, ...noRefresh } = seeded;

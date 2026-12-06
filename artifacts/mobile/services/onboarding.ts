@@ -4,7 +4,7 @@ export function validateName(raw: string): string {
   if (!name) return "Name is required.";
   if (name.length < 2) return "Name must contain at least 2 characters.";
   if (name.length > 100) return "Name must be 100 characters or fewer.";
-  if (!/^[\p{L} '\-]+$/u.test(name)) return "Name can contain only letters, spaces, apostrophes, and hyphens.";
+  if (!/^[\p{L}\p{M} '\-]+$/u.test(name)) return "Name can contain only letters, spaces, apostrophes, and hyphens.";
   if (!/\p{L}/u.test(name)) return "Name must contain letters.";
   return "";
 }

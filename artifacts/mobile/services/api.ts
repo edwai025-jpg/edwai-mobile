@@ -58,6 +58,36 @@ export function resolveUrl(path: string): string {
   return `${PROD_URL}${path}`;
 }
 
+export type SetupStatus = {
+  requires_terms: boolean;
+  terms_version: string;
+  privacy_notice_version: string;
+};
+export type OtpSendResponse = {
+  sent: boolean;
+  retry_after?: number;
+  otp_expires_in?: number;
+};
+export type LearningTerms = {
+  accepted: true;
+  terms_version: string;
+  privacy_notice_version: string;
+};
+export type SetupProfilePayload = {
+  full_name: string;
+  state_id?: number;
+  board_id?: number;
+  class_id?: number;
+  medium_id?: number;
+  learning_terms?: LearningTerms;
+};
+export type SetupOption = { id: number; name: string; ready_count?: number };
+export type SetupCatalogue = {
+  states: SetupOption[];
+  boards: SetupOption[];
+  classes: SetupOption[];
+};
+
 export type ApiUser = {
   id: number;
   email?: string;
@@ -76,6 +106,8 @@ export type ApiUser = {
   org_role?: string | null;
   org_id?: number | null;
   org_name?: string | null;
+  org_slug?: string | null;
+  org_payment_type?: string | null;
   is_pre_registered?: boolean;
   terms_accepted_at?: string | null;
   org_subdomain?: string | null;
@@ -335,7 +367,7 @@ async function request<T>(
 }
 
 /** Share HTTP/error decoding with the native file uploader. */
-async function readApiResponse<T>(res: Pick<Response, "status" | "ok" | "text">): Promise<T> {
+async function readApiResponse<T>(res: Pick<Response, "status" | "ok" | "text"> & { headers?: Pick<Headers, "get"> }): Promise<T> {
   const text = await res.text();
   if (res.status === 204) return undefined as T;
   let data: unknown;
@@ -354,7 +386,10 @@ async function readApiResponse<T>(res: Pick<Response, "status" | "ok" | "text">)
       : Array.isArray(rawDetail)
         ? rawDetail.map((item: { msg?: string }) => item?.msg).filter(Boolean).join("; ") || `HTTP ${res.status}`
         : `HTTP ${res.status}`;
-    throw new ApiError(detail, res.status, data);
+    const retryHeader = res.headers?.get("Retry-After");
+    const retrySeconds = retryHeader ? (/^\d+$/.test(retryHeader)
+      ? Number(retryHeader) : Math.max(0, Math.ceil((Date.parse(retryHeader) - Date.now()) / 1000))) : undefined;
+    throw new ApiError(detail, res.status, data, retrySeconds);
   }
 
   return data as T;
@@ -364,7 +399,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public statusCode: number,
-    public data: unknown
+    public data: unknown,
+    public retryAfter?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -431,7 +467,7 @@ export async function streamQueryPhase2(
 const api = {
   auth: {
     sendPhoneOtp: (phone: string) =>
-      request<{ message: string }>("/api/auth/phone/send-otp", {
+      request<OtpSendResponse>("/api/auth/phone/send-otp", {
         method: "POST",
         body: JSON.stringify({ phone }),
       }),
@@ -443,7 +479,7 @@ const api = {
       }),
 
     sendEmailOtp: (email: string) =>
-      request<{ message: string }>("/api/auth/email/send-otp", {
+      request<OtpSendResponse>("/api/auth/email/send-otp", {
         method: "POST",
         body: JSON.stringify({ email }),
       }),
@@ -491,11 +527,13 @@ const api = {
         state_id?: number | null;
         board_id?: number | null;
         class_id?: number | null;
+        medium_id?: number | null;
+        learning_terms?: LearningTerms;
         phone?: string;
         terms_accepted?: boolean;
       }
     ) =>
-      request<{ success: boolean; profile_complete: boolean; user: ApiUser }>(
+      request<{ success: boolean; profile_complete: boolean; learning_terms_saved?: boolean; user: ApiUser }>(
         "/api/auth/me/profile",
         {
           method: "PATCH",
@@ -520,6 +558,42 @@ const api = {
   },
 
   onboarding: {
+    getStatus: async (token: string): Promise<SetupStatus> => {
+      const result = await request<SetupStatus>("/api/onboarding/status", {}, token);
+      if (!result || typeof result.requires_terms !== "boolean"
+        || typeof result.terms_version !== "string" || !result.terms_version
+        || typeof result.privacy_notice_version !== "string" || !result.privacy_notice_version) {
+        throw new Error("We could not load your profile setup. Please try again.");
+      }
+      return result;
+    },
+    getCatalogue: async (stateId?: number, boardId?: number): Promise<SetupCatalogue> => {
+      const params = new URLSearchParams();
+      if (stateId !== undefined) params.set("state_id", String(stateId));
+      if (boardId !== undefined) params.set("board_id", String(boardId));
+      const result = await request<SetupCatalogue>(`/api/onboarding/catalogue${params.size ? `?${params}` : ""}`);
+      if (!result || !["states", "boards", "classes"].every(key => {
+        const options = result[key as keyof SetupCatalogue];
+        return Array.isArray(options) && options.every(option => option
+          && Number.isInteger(option.id) && option.id > 0 && typeof option.name === "string"
+          && (option.ready_count === undefined || (typeof option.ready_count === "number"
+            && Number.isFinite(option.ready_count) && option.ready_count >= 0)));
+      })) throw new Error("We could not load the curriculum choices. Please try again.");
+      return result;
+    },
+    sendEmailCode: (token: string, email: string) =>
+      request<{ sent: boolean }>("/api/auth/email/send-for-profile", {
+        method: "POST", body: JSON.stringify({ email }),
+      }, token),
+    verifyEmail: (token: string, email: string, otp: string) =>
+      request<{ success: boolean; user: ApiUser; reward_questions_awarded?: number }>(
+        "/api/auth/email/verify-for-profile",
+        { method: "POST", body: JSON.stringify({ email, otp }) }, token),
+    getAllowances: (token: string) =>
+      request<{ eligible_for_email_reward: boolean; email_reward_questions: number }>(
+        "/api/billing/free-allowances/me", {}, token),
+    event: (token: string, event: "dashboard_viewed" | "source_mode_selected" | "basic_details_saved" | "curriculum_saved" | "source_ready", mode: "curated" | "own" | "none") =>
+      request<unknown>("/api/onboarding/events", { method: "POST", body: JSON.stringify({ event, mode }) }, token),
     requestCurriculum: (
       accessToken: string,
       data: {
@@ -542,13 +616,20 @@ const api = {
       request<ClassItem[]>(`/api/classes?board_id=${boardId}`),
     getMediums: (boardId: number, classId: number) =>
       request<MediumItem[]>(`/api/mediums?board_id=${boardId}&class_id=${classId}`),
-    getMediumsForClass: (classId: number) =>
-      request<MediumItem[]>(`/api/mediums?class_id=${classId}`),
+    getMediumsForClass: async (classId: number) => {
+      const list = await request<MediumItem[]>(`/api/mediums?class_id=${classId}`);
+      if (!Array.isArray(list) || !list.every(item => item && Number.isInteger(item.id) && item.id > 0 && typeof item.name === "string")) {
+        throw new Error("We could not load the mediums. Please try again.");
+      }
+      return list;
+    },
     getWhatsNew: () => request<WhatsNewResponse>("/api/whats-new"),
     getAppConfig: () => request<AppConfig>("/api/app-config"),
   },
 
   profile: {
+    getBoards: (stateId: number) => request<BoardItem[]>(`/api/profile/boards?state_id=${stateId}`),
+    getClasses: (boardId: number) => request<ClassItem[]>(`/api/profile/classes?board_id=${boardId}`),
     updateAccount: async (
       token: string,
       data: {

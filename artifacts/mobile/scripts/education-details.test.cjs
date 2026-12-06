@@ -14,8 +14,8 @@ function visit(node) {
   }
   if (ts.isCallExpression(node) && node.expression.getText(ast) === "useEffect") {
     const code = node.arguments[0].getText(ast);
-    for (const name of ["getStates", "getBoards", "getClassesForBoard", "getMediumsForClass"]) {
-      if (code.includes(`api.data.${name}`)) lookups[name] = code;
+    for (const [group, name] of [["data", "getStates"], ["profile", "getBoards"], ["profile", "getClasses"], ["data", "getMediumsForClass"]]) {
+      if (code.includes(`api.${group}.${name}`)) lookups[name] = code;
     }
   }
   ts.forEachChild(node, visit);
@@ -130,13 +130,13 @@ test("a successful HTTP write with mismatched canonical academics cannot display
   assert.equal(h.changes.setClassId, undefined);
   assert.equal(h.patches.at(-1).classId, 88);
 });
-for (const [name, field] of [["getBoards", "setBoards"], ["getClassesForBoard", "setClasses"], ["getMediumsForClass", "setMediums"]]) {
+for (const [name, field, group] of [["getBoards", "setBoards", "profile"], ["getClasses", "setClasses", "profile"], ["getMediumsForClass", "setMediums", "data"]]) {
   test(`${name} discards an old lookup response after its parent selection changes`, async () => {
     let resolve;
     const changes = [];
     const effect = evaluate(lookups[name], {
       visible: true, educationManaged: false, stateId: 1, boardId: 2, classId: 3,
-      api: { data: { [name]: () => new Promise(done => { resolve = done; }) } },
+      api: { [group]: { [name]: () => new Promise(done => { resolve = done; }) } },
       [field]: value => changes.push(value),
       setBoardsLoading: () => {}, setClassesLoading: () => {}, setMediumsLoading: () => {},
       showToast: () => {},

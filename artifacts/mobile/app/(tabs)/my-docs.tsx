@@ -23,6 +23,7 @@ import QuestionComposer, { type QuestionComposerHandle } from "@/components/stud
 import RecentQuestionsPanel from "@/components/study/RecentQuestionsPanel";
 import { useRecentQuestions } from "@/hooks/useRecentQuestions";
 import { useSourceSettings } from "@/hooks/useSourceSettings";
+import DashboardEntry from "@/components/onboarding/DashboardEntry";
 import { resolveStudyLanguage, type StudyAnswerContext } from "@/services/studyResources";
 import { HomeBanner, UpgradeModal } from "@/components/shared/HomeBanner";
 import { useAuth } from "@/context/auth";
@@ -172,7 +173,11 @@ const up = StyleSheet.create({
 });
 
 /* ─── Main Screen ───────────────────────────────────────────────────────── */
-export default function OwnBooksScreen() {
+export default function OwnBooksEntry() {
+  return <DashboardEntry source="own"><OwnBooksScreen /></DashboardEntry>;
+}
+
+function OwnBooksScreen() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const location = useRef(pathname);

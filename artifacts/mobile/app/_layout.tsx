@@ -18,6 +18,7 @@ import { AuthProvider, useAuth } from "@/context/auth";
 import { ThemeProvider } from "@/context/theme";
 import { SupportChatHost } from "@/components/support/SupportChatHost";
 import { getAuthRedirect } from "@/services/authRouting";
+import { LearningSetupProvider } from "@/context/learningSetup";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -71,12 +72,14 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <ThemeProvider>
+              <LearningSetupProvider>
               <GestureHandlerRootView style={{ flex: 1 }}>
                 <KeyboardProvider>
                   <RootLayoutNav />
                   <SupportChatHost />
                 </KeyboardProvider>
               </GestureHandlerRootView>
+              </LearningSetupProvider>
             </ThemeProvider>
           </AuthProvider>
         </QueryClientProvider>

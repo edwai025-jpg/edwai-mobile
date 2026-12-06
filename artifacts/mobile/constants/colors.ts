@@ -131,3 +131,28 @@ export const Colors = {
 };
 
 export default Colors;
+
+/** Dashboard learning-setup tokens (handoff section 4/5). */
+export const SetupColors = {
+  light: {
+    bg: "#f5f7ff", panel: "#ffffff", panelBorder: "#dbe4ff", accent: "#667eea", accentHover: "#5369d4",
+    heading: "#1e1b4b", text: "#374151", muted: "#6b7280", label: "#4f5bd5",
+    inputBg: "#ffffff", inputBorder: "#c7d2fe", inputFocus: "#667eea", placeholder: "#9ca3af",
+    curatedBg: "#f1f6ff", curatedBorder: "#bfd3fb", curatedIcon: "#355fc2", curatedIconBg: "#dfe9ff",
+    ownBg: "#f0f8f2", ownBorder: "#a7e3bf", ownIcon: "#059669", ownIconBg: "#d5f0de",
+    errBg: "#fff1f2", errBorder: "#fecdd3", errText: "#be123c",
+    okBg: "#ecfdf5", okBorder: "#a7f3d0", okText: "#047857",
+    chipBg: "#eef2ff", chipText: "#3730a3", shape: "rgba(102,126,234,0.10)", onAccent: "#ffffff",
+  },
+  dark: {
+    bg: "#171726", panel: "#202033", panelBorder: "rgba(129,140,248,0.28)", accent: "#7c8ff0", accentHover: "#667eea",
+    heading: "#ffffff", text: "#e2e8f0", muted: "#94a3b8", label: "#a5b4fc",
+    inputBg: "#1a1a2b", inputBorder: "rgba(129,140,248,0.45)", inputFocus: "#a5b4fc", placeholder: "#64748b",
+    curatedBg: "rgba(59,130,246,0.12)", curatedBorder: "rgba(96,165,250,0.35)", curatedIcon: "#93c5fd", curatedIconBg: "rgba(59,130,246,0.22)",
+    ownBg: "rgba(16,185,129,0.10)", ownBorder: "rgba(52,211,153,0.35)", ownIcon: "#6ee7b7", ownIconBg: "rgba(16,185,129,0.22)",
+    errBg: "rgba(244,63,94,0.12)", errBorder: "rgba(251,113,133,0.4)", errText: "#fda4af",
+    okBg: "rgba(16,185,129,0.12)", okBorder: "rgba(52,211,153,0.4)", okText: "#6ee7b7",
+    chipBg: "rgba(129,140,248,0.16)", chipText: "#c7d2fe", shape: "rgba(129,140,248,0.08)", onAccent: "#ffffff",
+  },
+};
+export type SetupPalette = typeof SetupColors.light;

@@ -3,7 +3,7 @@ import { Feather, FontAwesome } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -25,6 +25,7 @@ import { APPLE_SIGNIN_ENABLED, SHOW_GOOGLE_LOGIN } from "@/constants/storePolicy
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/auth";
 import api, { ApiError } from "@/services/api";
+import { rememberChallenge, recoverPendingChallenge, resumeChallenge, retryDeadline } from "@/services/otpChallenge";
 
 type LoginTab = "phone" | "email";
 
@@ -43,10 +44,18 @@ export default function LoginScreen() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showGoogleAuth, setShowGoogleAuth] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [sendRetryAt, setSendRetryAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!sendRetryAt) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [sendRetryAt]);
+  const cooldown = Math.max(0, Math.ceil((sendRetryAt - now) / 1000));
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
-  const canSend = activeTab === "phone" ? phone.length === 10 : email.trim().length > 0;
+  const canSend = cooldown === 0 && (activeTab === "phone" ? phone.length === 10 : email.trim().length > 0);
 
   const authBusy = loading || googleLoading || appleLoading || showGoogleAuth;
   const showSocial = mode === "login";
@@ -56,12 +65,14 @@ export default function LoginScreen() {
     setMode(next);
     setActiveTab("phone");
     setErrorMsg("");
+    setSendRetryAt(0);
   };
 
   const switchMethod = (next: LoginTab) => {
     if (authBusy || mode !== "login") return;
     setActiveTab(next);
     setErrorMsg("");
+    setSendRetryAt(0);
   };
 
   const handleHome = async () => {
@@ -92,6 +103,7 @@ export default function LoginScreen() {
   };
 
   const handleSendOTP = async () => {
+    if (authBusy || !canSend) return;
     setErrorMsg("");
     if (activeTab === "phone") {
       const err = validatePhone();
@@ -102,16 +114,18 @@ export default function LoginScreen() {
     }
 
     setLoading(true);
+    const recipient = activeTab === "phone" ? `+91${phone.replace(/\D/g, "")}` : email.trim();
     try {
-      const digits = phone.replace(/\D/g, "");
-      if (activeTab === "phone") {
-        await api.auth.sendPhoneOtp(`+91${digits}`);
-        router.push({ pathname: "/otp", params: { type: "phone", value: `+91${digits}` } });
-      } else {
-        await api.auth.sendEmailOtp(email.trim());
-        router.push({ pathname: "/otp", params: { type: "email", value: email.trim() } });
+      if (!resumeChallenge(activeTab, recipient)) {
+        const response = activeTab === "phone"
+          ? await api.auth.sendPhoneOtp(recipient) : await api.auth.sendEmailOtp(recipient);
+        rememberChallenge(activeTab, recipient, response);
       }
+      router.push("/otp");
     } catch (e) {
+      if (recoverPendingChallenge(activeTab, recipient, e)) { router.push("/otp"); return; }
+      const deadline = retryDeadline(e);
+      if (deadline) { setSendRetryAt(deadline); setNow(Date.now()); }
       let msg = "Something went wrong. Please try again.";
       if (e instanceof ApiError) {
         msg = e.message;
@@ -142,7 +156,7 @@ export default function LoginScreen() {
         full_name: fullName,
         email: cred.email ?? null,
       });
-      router.replace(profileComplete ? "/(tabs)" : "/complete-profile");
+      router.replace("/(tabs)");
     } catch (e: unknown) {
       if ((e as { code?: string })?.code === "ERR_REQUEST_CANCELED") return;
       setErrorMsg(e instanceof ApiError ? e.message : "Apple sign-in failed. Please try again.");
@@ -172,11 +186,7 @@ export default function LoginScreen() {
       setGoogleLoading(true);
       try {
         await loginWithGoogleToken(result.token, "", result.profileComplete ?? false);
-        if (!result.profileComplete) {
-          router.replace("/complete-profile");
-        } else {
-          router.replace("/(tabs)");
-        }
+        router.replace("/(tabs)");
       } catch (e) {
         const msg = e instanceof ApiError ? e.message : "Google sign-in failed. Please try again.";
         setErrorMsg(msg);
@@ -297,6 +307,9 @@ export default function LoginScreen() {
                 <Text style={styles.errorText}>{errorMsg}</Text>
               </View>
             )}
+            {cooldown > 0 && <Text accessibilityLiveRegion="polite" style={styles.errorText}>
+              Try again in {Math.floor(cooldown / 60)}:{String(cooldown % 60).padStart(2, "0")}
+            </Text>}
 
             <Pressable
               testID="login-send-otp"

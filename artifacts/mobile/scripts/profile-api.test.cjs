@@ -295,5 +295,5 @@ test("logout redirects to the distinct login route rather than the colliding roo
   const loggedIn = { ...loggedOut, isLoggedIn: true, isProfileComplete: true };
   assert.equal(getAuthRedirect(loggedIn, ["login"]), "/(tabs)");
   assert.equal(getAuthRedirect(loggedIn, ["(tabs)", "profile"]), null);
-  assert.equal(getAuthRedirect({ ...loggedIn, isProfileComplete: false }, ["(tabs)"]), "/complete-profile");
+  assert.equal(getAuthRedirect({ ...loggedIn, isProfileComplete: false }, ["(tabs)"]), null);
 });

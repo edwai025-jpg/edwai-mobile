@@ -37,7 +37,7 @@ function harness({ apple = false, google = true } = {}) {
     "Text", "TextInput", "View",
   ].map(name => [name, name]));
   const modules = {
-    react: { useState: initial => {
+    react: { useEffect: () => {}, useState: initial => {
       const index = cursor++;
       if (!(index in state)) state[index] = initial;
       return [state[index], value => { state[index] = typeof value === "function" ? value(state[index]) : value; }];
@@ -60,10 +60,16 @@ function harness({ apple = false, google = true } = {}) {
     "@/services/api": {
       __esModule: true,
       default: { auth: {
-        sendPhoneOtp: async phone => calls.push(["phone", phone]),
-        sendEmailOtp: async email => calls.push(["email", email]),
+        sendPhoneOtp: async phone => { calls.push(["phone", phone]); return { sent: true }; },
+        sendEmailOtp: async email => { calls.push(["email", email]); return { sent: true }; },
       } },
       ApiError: class extends Error {},
+    },
+    "@/services/otpChallenge": {
+      resumeChallenge: () => null,
+      rememberChallenge: () => {},
+      recoverPendingChallenge: () => null,
+      retryDeadline: () => 0,
     },
   };
   const Screen = load("../app/index.tsx", modules).default;
@@ -108,8 +114,7 @@ test("both modes send the same canonical phone payload without a mode attribute"
     h.render();
     assert.equal(h.get("login-error"), undefined);
     assert.deepEqual(h.calls[0], ["phone", "+919876543210"]);
-    assert.equal(h.calls[1][1].pathname, "/otp");
-    assert.equal(h.calls[1][1].params.value, "+919876543210");
+    assert.equal(h.calls[1][1], "/otp", "contact must not appear in the navigation URL");
   }
 });
 

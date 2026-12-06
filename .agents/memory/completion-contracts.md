@@ -3,23 +3,23 @@ name: Profile completion contract
 description: User-approved completion scope and external backend limitations that native onboarding must preserve.
 ---
 
-The user wants the setup guide first, then Profile, then What's New & Resources. Include the full handoff's onboarding flows, not only styling. This overrides the handoff's mobile-web form-first ordering.
+The December 5, 2026 signup/profile handoff supersedes the earlier standalone guide → Profile → announcements journey. Ordinary students now enter dashboard-first source choice; Curated has two setup steps, while Own Material needs only a valid name and any required public agreement.
 
-**Why:** The user explicitly selected the order and approved phone verification, missing board/class requests, and institute-student terms using existing web APIs.
+**Why:** The user supplied the complete revised web journey and requested matching mobile UI, saying new users may sign up only with mobile going forward.
 
-**How to apply:** Keep this scoped to new-user completion, not the separate mobile Profile tab or other study screens.
+**How to apply:** Preserve phone-only public signup, existing shared web/GCP APIs, mobile tabs, institute safeguards, and all iOS/Android dependencies/configuration. Do not restore the obsolete standalone completion gate.
 
-The guide-first order refers to onboarding content, not global navigation. Home, the EDUwAI wordmark, and Back to Login share one top row, with no image logo, above that content rather than inside the profile form.
+Public agreement is now server-versioned and embedded atomically in the final profile PATCH. Fetch authoritative onboarding status; do not infer acceptance from OTP, the legacy completion flag, or the separate institute agreement timestamp.
 
-**Why:** The user requested easier access to navigation at the top of Complete Profile, then specified that the image logo looked odd and should be removed.
+**Why:** The revised handoff explicitly establishes persisted public terms acceptance and separates it from institute terms.
 
-**How to apply:** Preserve the navigation header independently of the guide → form → announcements order when revising onboarding.
+**How to apply:** Required checkboxes start unticked, use returned policy versions, and are only marked saved on server acknowledgement. Status failures must block setup and offer retry.
 
-The external backend can save a name-only Own Resources profile while returning `profile_complete=false`. Ordinary completion depends on name plus board; pre-registered students depend on the terms timestamp. Normal-user checkbox agreement is local and is not guaranteed to persist a terms timestamp.
+The external backend can save a name-only Own Material profile while returning `profile_complete=false`. That legacy flag is not dashboard readiness. Source choice is a device-local preference keyed by account; name-only saves omit academic fields so saved curriculum survives source switching.
 
-**Why:** These are explicit limitations in the supplied web handoff, not errors to conceal with a fabricated default board or a locally forced permanent completion flag.
+**Why:** The revised handoff requires Own Material to remain usable across later sign-ins without forcing academic setup or fabricating completion truth.
 
-**How to apply:** Honor returned user/completion truth. Allow successful name-only Own Resources for the current session, but expect required setup again on a later sign-in. Do not describe ordinary checkbox acceptance as persisted compliance.
+**How to apply:** Recompute readiness from authoritative agreement status, source choice, valid name and (only for Curated) saved board/class. Normal new Curated saves additionally require a medium from the exact loaded class list.
 
 Curriculum requests and profile saves commit independently. The request endpoint has no documented idempotency or provisioning guarantee. Omitting curriculum IDs in profile PATCH does not clear existing saved IDs.
 
