@@ -47,6 +47,8 @@ export type UserProfile = {
   profileComplete?: boolean;
   isPreRegistered?: boolean;
   termsAcceptedAt?: string | null;
+  ageGroup?: "18_plus" | "under_18" | null;
+  guardianConsentAt?: string | null;
 };
 
 export function apiUserToProfile(u: ApiUser): UserProfile {
@@ -79,6 +81,8 @@ export function apiUserToProfile(u: ApiUser): UserProfile {
     profileComplete: u.profile_complete,
     ...(u.is_pre_registered !== undefined ? { isPreRegistered: u.is_pre_registered } : {}),
     ...(u.terms_accepted_at !== undefined ? { termsAcceptedAt: u.terms_accepted_at } : {}),
+    ...(u.age_group !== undefined ? { ageGroup: u.age_group } : {}),
+    ...(u.guardian_consent_at !== undefined ? { guardianConsentAt: u.guardian_consent_at } : {}),
   };
 }
 

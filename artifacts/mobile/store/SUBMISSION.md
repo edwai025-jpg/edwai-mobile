@@ -69,7 +69,7 @@ AI-generated answers can contain mistakes — always check important answers aga
 |---|---|---|
 | App Store — iPhone 6.9" | 1320 × 2868 (portrait) | iPhone 18 Pro Max simulator |
 | Google Play — phone | 1080 × 1920 minimum, 9:16–2:1 | Pixel emulator |
-| Google Play — feature graphic | 1024 × 500 PNG/JPG | **design needed** |
+| Google Play — feature graphic | 1024 × 500 PNG/JPG | `store/assets/play-feature-graphic.png` |
 | Google Play — app icon | 512 × 512 PNG | `store/assets/play-icon-512.png` |
 
 Google Play rejects screenshots whose long side is more than twice the short side. Samsung S10/S20-class phones capture 1080 × 2280 (2.11:1), so crop those to 1080 × 2160 before uploading.
@@ -171,7 +171,7 @@ The app currently runs Google OAuth inside a WebView with a spoofed Chrome user 
 - **Apple age rating:** no violence, mature or gambling content; users cannot see other users' content. The questionnaire also asks about AI-generated content and chat-style features: answer **Yes** (answers are AI-generated). Apple will set the rating from the answers.
 - **Google content rating (IARC):** Education, no objectionable content.
 - **Google target audience** **[DECIDE]**: if any target users are under 13 (classes 1–7), Google's *Families policy* applies (stricter ads/data rules, teacher-approved review). If you choose **13+**, say so on the listing and in the privacy policy.
-- **India (DPDP Act 2023)** **[DECIDE]**: anyone under 18 is a child and needs verifiable parental consent. The app does not ask for it yet. Either add a parent-consent step at sign-up, or limit the app to 18+ until it exists.
+- **India (DPDP Act 2023)**: anyone under 18 is a child and needs verifiable parental consent. **Decided: parent-consent step.** Sign-up now asks "Under 18 / 18 or older"; under 18 needs a parent or guardian's name, contact and consent before the profile saves. The backend must store it and should verify the parent's contact: see `store/PARENT-CONSENT-BACKEND.md`.
 
 ---
 

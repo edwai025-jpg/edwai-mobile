@@ -73,6 +73,17 @@ export type LearningTerms = {
   terms_version: string;
   privacy_notice_version: string;
 };
+/** Age band and, for under-18 students, the parent/guardian's consent (DPDP Act 2023 s.9).
+ *  The backend must store these with a server timestamp: see store/PARENT-CONSENT-BACKEND.md. */
+export type AgeGroup = "18_plus" | "under_18";
+export type GuardianConsent = {
+  accepted: true;
+  guardian_name: string;
+  guardian_contact: string;
+  relationship: "parent" | "guardian";
+  terms_version?: string;
+  privacy_notice_version?: string;
+};
 export type SetupProfilePayload = {
   full_name: string;
   state_id?: number;
@@ -80,6 +91,8 @@ export type SetupProfilePayload = {
   class_id?: number;
   medium_id?: number;
   learning_terms?: LearningTerms;
+  age_group?: AgeGroup;
+  guardian_consent?: GuardianConsent;
 };
 export type SetupOption = { id: number; name: string; ready_count?: number };
 export type SetupCatalogue = {
@@ -117,6 +130,8 @@ export type ApiUser = {
   profile_complete: boolean;
   google_id?: boolean;
   profile_photo_url?: string | null;
+  age_group?: AgeGroup | null;
+  guardian_consent_at?: string | null;
 };
 
 export type AuthResponse = {

@@ -8,6 +8,7 @@ import api, { SetupOption, SetupStatus } from "@/services/api";
 import AvailableCurricula from "./AvailableCurricula";
 import { Btn, Collapsible, errorText, Field, isAmbiguous, Loading, Notice, SetupSelect, usePalette } from "./SetupKit";
 import SetupContact from "./SetupContact";
+import AgeConsent, { AgeConsentErrors, ageConsentPayload, EMPTY_AGE_CONSENT, validateAgeConsent } from "./AgeConsent";
 import { openExternal } from "./ui";
 import { legalUrls, validateName } from "@/services/onboarding";
 
@@ -39,7 +40,12 @@ export default function DashboardSetup({ mode, status, onBack, onSaved, onSwitch
   const [alert, setAlert] = useState("");
   const [saving, setSaving] = useState(false);
   const [contactBusy, setContactBusy] = useState(false);
+  const [ageConsent, setAgeConsent] = useState(EMPTY_AGE_CONSENT);
+  const [ageErrors, setAgeErrors] = useState<AgeConsentErrors>({});
+  const [ageSaved, setAgeSaved] = useState(false);
   const saveLock = useRef(false);
+  /* Ask the age band (and parent consent if under 18) until the account has one on the server. */
+  const needsAge = !user?.ageGroup && !ageSaved;
 
   const requiresTerms = status.requires_terms && !termsSaved;
   const nameErr = validateName(name);
@@ -55,6 +61,11 @@ export default function DashboardSetup({ mode, status, onBack, onSaved, onSwitch
     if (nameErr) return false;
     if (requiresTerms && !agreed) { setTermsErr(TERMS_ERR); return false; }
     setTermsErr("");
+    if (needsAge) {
+      const errs = validateAgeConsent(ageConsent, name);
+      setAgeErrors(errs);
+      if (Object.keys(errs).length) return false;
+    }
     return true;
   };
 
@@ -62,8 +73,12 @@ export default function DashboardSetup({ mode, status, onBack, onSaved, onSwitch
     if (saveLock.current) throw new Error("Your profile is already being saved.");
     saveLock.current = true;
     try {
-      const result = await saveSetupProfile({ full_name: normalizeName(name), ...extra, ...termsPayload() });
+      const agePayload = needsAge
+        ? ageConsentPayload(ageConsent, { terms_version: status.terms_version, privacy_notice_version: status.privacy_notice_version })
+        : {};
+      const result = await saveSetupProfile({ full_name: normalizeName(name), ...extra, ...termsPayload(), ...agePayload });
       if (result.learningTermsSaved) setTermsSaved(true);
+      if (agePayload.age_group) setAgeSaved(true);
       return result;
     } finally { saveLock.current = false; }
   };
@@ -126,6 +141,11 @@ export default function DashboardSetup({ mode, status, onBack, onSaved, onSwitch
               onChangeText={setName} onBlur={() => setNameTouched(true)} error={nameTouched ? nameErr : ""} />
 
             <SetupContact onBusy={setContactBusy} disabled={saving} />
+
+            {needsAge ? (
+              <AgeConsent value={ageConsent} errors={ageErrors} disabled={busy}
+                onChange={(next) => { setAgeConsent(next); setAgeErrors({}); }} />
+            ) : null}
 
             {requiresTerms ? (
               <Agreement checked={agreed} error={termsErr} disabled={busy}
