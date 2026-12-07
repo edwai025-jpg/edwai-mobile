@@ -28,6 +28,7 @@ import { Colors } from "@/constants/colors";
 import { SHOW_WEB_PAYMENTS } from "@/constants/storePolicy";
 import { getProfilePhotoSource, UsageInfo } from "@/services/api";
 import { getBannerUsage } from "@/services/bannerUsage";
+import { QuestionMeter } from "./QuestionMeter";
 import { getBannerTopLayout } from "@/services/bannerTopLayout";
 import { BannerBackground } from "@/components/shared/BannerBackground";
 
@@ -89,6 +90,7 @@ export function planEmoji(slug?: string | null) {
 export function HomeBanner({
   usage,
   usageLoading,
+  usageStale,
   onUpgrade,
   onLogout,
   isDark,
@@ -96,6 +98,7 @@ export function HomeBanner({
 }: {
   usage: UsageInfo | null;
   usageLoading: boolean;
+  usageStale?: boolean;
   onUpgrade: () => void;
   onLogout: () => void;
   isDark: boolean;
@@ -357,77 +360,14 @@ export function HomeBanner({
               Previous version: plain text, no tap —
               <View style={nb.planWidget}><Text style={nb.visitText}>Visit eduwai.in</Text></View>
               Web and paid plans keep the usage card below. */}
-          {!SHOW_WEB_PAYMENTS && isFreePlan && !usageLoading ? (
-            <Pressable onPress={onUpgrade} hitSlop={6} accessibilityRole="button" accessibilityLabel="Upgrade plan">
-              <LinearGradient colors={["#667eea", "#a855f7"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={nb.upgradePill}>
-                <Text style={nb.upgradePillText}>🚀 Upgrade</Text>
-              </LinearGradient>
-            </Pressable>
-          ) : usageLoading ? (
-            <ActivityIndicator size="small" color="rgba(255,255,255,0.5)" />
-          ) : usage ? (
-            <>
-              {/* Old: tap only worked on web (opened the upgrade modal)
-              <Pressable style={nb.planWidget} onPress={SHOW_WEB_PAYMENTS ? onUpgrade : undefined} disabled={!SHOW_WEB_PAYMENTS} ...>
-              */}
-              {/* Previous version: tap opened a Free / Pro dropdown menu (kept below, no longer opened)
-              <Pressable ref={planWidgetRef} style={nb.planWidget} onPress={openPlanMenu} ...>
-              */}
-              {/* Free plan: card animates between "FREE · Free 5/10 Q" and "PRO · Upgrade to Pro"
-                  (like the language button); tap goes straight to the subscription page.
-                  Store apps: usage only — no animation, no tap, no plans page (see showPlansUpsell).
-                  Old: onPress={isFreePlan ? () => router.push("/subscription") : undefined} disabled={!isFreePlan} */}
-              <Pressable
-                ref={planWidgetRef}
-                style={nb.planWidget}
-                onPress={showPlansUpsell ? () => router.push("/subscription") : undefined}
-                disabled={!showPlansUpsell}
-                hitSlop={6}
-                accessibilityRole={showPlansUpsell ? "button" : "text"}
-                accessibilityLabel={`${planLabel}, ${bu.countLabel} questions used${bu.remaining != null && isFinite(bu.remaining) ? `, ${bu.remaining} remaining` : ""}${showPlansUpsell ? ". Upgrade to Pro" : ""}`}
-              >
-                {/* Old: <Text style={nb.planEmoji}>{planEmoji(usage.tier_slug)}</Text> — the 🆓 emoji renders blue */}
-                {isFreePlan ? (
-                  <Animated.View style={{ opacity: proAnim, transform: [{ translateY: proShift }] }}>
-                    <LinearGradient colors={showPro ? ["#667eea", "#a855f7"] : [...FREE_BADGE]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={nb.freeBadge}>
-                      <Text style={nb.freeBadgeText}>{showPro ? "PRO" : "FREE"}</Text>
-                    </LinearGradient>
-                  </Animated.View>
-                ) : (
-                  <Text style={nb.planEmoji}>{planEmoji(usage.tier_slug)}</Text>
-                )}
-                <View style={{ gap: 2 }}>
-                  <Animated.View style={[{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, minWidth: 84 }, isFreePlan && { opacity: proAnim, transform: [{ translateY: proShift }] }]}>
-                    {isFreePlan && showPro ? (
-                      <Text style={[nb.planName, { maxWidth: 90 }]} numberOfLines={1}>Upgrade to Pro</Text>
-                    ) : (
-                      <>
-                        {/* Free plan: the FREE badge already says it, so the "Free" name isn't repeated.
-                            Old: <Text style={nb.planName} numberOfLines={1}>{planLabel}</Text> (shown for every plan) */}
-                        {!isFreePlan && <Text style={nb.planName} numberOfLines={1}>{planLabel}</Text>}
-                        <Text style={[nb.planCount, isFreePlan && nb.planCountFree]}>{bu.countLabel}</Text>
-                      </>
-                    )}
-                  </Animated.View>
-                  <View style={nb.planBarBg}>
-                    <LinearGradient
-                      colors={[...barColors]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={[nb.planBarFill, { width: `${pct}%` as DimensionValue }]}
-                    />
-                  </View>
-                  {/* Reset date hidden on the plan card: {resetLabel ? <Text style={nb.planReset}>{resetLabel}</Text> : null} */}
-                </View>
-                {/* <Feather name={planMenu ? "chevron-up" : "chevron-down"} size={12} color="rgba(255,255,255,0.7)" /> */}
-                {/* Old: {isFreePlan && <Feather name="chevron-right" ... />} */}
-                {showPlansUpsell && <Feather name="chevron-right" size={12} color="rgba(255,255,255,0.7)" />}
-              </Pressable>
-              {SHOW_WEB_PAYMENTS && <Pressable style={nb.upgradeBtn} onPress={onUpgrade} hitSlop={6} accessibilityRole="button" accessibilityLabel="Upgrade plan">
-                <Text style={nb.upgradeBtnText}>Upgrade</Text>
-              </Pressable>}
-            </>
-          ) : null}
+          {/* Question meter, same as the web header card: plan badge + bar | used/limit | cycle date.
+              Read-only — no Upgrade pill, no plans menu, no tap (Dec 2026 web-parity handoff).
+              Replaced: the store-app "🚀 Upgrade" pill and the FREE/PRO animated plan card
+              (see git 2634e6e for the old JSX). */}
+          <QuestionMeter usage={usage} loading={usageLoading} stale={!!usageStale} />
+          {SHOW_WEB_PAYMENTS && usage && <Pressable style={nb.upgradeBtn} onPress={onUpgrade} hitSlop={6} accessibilityRole="button" accessibilityLabel="Upgrade plan">
+            <Text style={nb.upgradeBtnText}>Upgrade</Text>
+          </Pressable>}
         </View>
       </View>
       </LinearGradient>
@@ -480,7 +420,7 @@ export function HomeBanner({
       {/* ── Payhall Banner ── */}
       {payhallVisible && (
         <View style={bn.payhall}>
-          <Text style={bn.payhallText}>{SHOW_WEB_PAYMENTS ? "🎯 You've used your last free question. Upgrade to keep learning!" : "🎯 You've used all your free questions for this period."}</Text>
+          <Text style={bn.payhallText}>{SHOW_WEB_PAYMENTS ? "🎯 You've used your last free question. Upgrade to keep learning!" : "🎯 Your current question allowance is used up." /* was: "You've used all your free questions for this period." */}</Text>
           <View style={bn.payhallActions}>
             {SHOW_WEB_PAYMENTS && <Pressable style={bn.payhallUpgrade} onPress={onUpgrade}>
               <Text style={bn.payhallUpgradeText}>Upgrade Now</Text>

@@ -29,6 +29,7 @@ import { HomeBanner, UpgradeModal } from "@/components/shared/HomeBanner";
 import { useAuth } from "@/context/auth";
 import { useBannerUsage } from "@/hooks/useBannerUsage";
 import { getBannerUsage } from "@/services/bannerUsage";
+import { ALLOWANCE_USED_MESSAGE } from "@/services/questionMeter";
 import { useTheme } from "@/context/theme";
 import api, {
   ApiError,
@@ -188,7 +189,7 @@ function OwnBooksScreen() {
   const { isDark, toggleTheme } = useTheme();
 
   /* usage / upgrade */
-  const { usage, usageLoading, refreshUsage } = useBannerUsage();
+  const { usage, usageLoading, usageStale, refreshUsage } = useBannerUsage();
   const [showUpgrade, setShowUpgrade] = useState(false);
 
   const handleLogout = useCallback(async () => {
@@ -421,12 +422,17 @@ function OwnBooksScreen() {
     } catch (e) {
       if (!valid()) return;
       if ((e as Error)?.name !== "AbortError") {
-        const msg = e instanceof ApiError
+        /* 402 = allowance used up: neutral read-only message, no upgrade popup or plans (web-parity handoff). */
+        const msg = e instanceof ApiError && e.statusCode === 402
+          ? ALLOWANCE_USED_MESSAGE
+          : e instanceof ApiError
           ? e.message
           : ((e as Error)?.message || String(e) || "Query failed. Please try again.");
-        Alert.alert("Error", msg);
+        Alert.alert(e instanceof ApiError && e.statusCode === 402 ? "Question allowance" : "Error", msg);
       }
       setStreaming(false); setQueryLoading(false);
+      /* Failed or interrupted answer: re-read usage from the server (never re-send the question). */
+      void refreshUsage();
     }
   }, [question, selectedDoc, accessToken, refreshUsage, user?.medium, user?.orgId, user?.orgSubdomain, recentQuestions.refreshAfterAnswer]);
 
@@ -454,6 +460,7 @@ function OwnBooksScreen() {
       <HomeBanner
         usage={usage}
         usageLoading={usageLoading}
+        usageStale={usageStale}
         onUpgrade={() => setShowUpgrade(true)}
         onLogout={handleLogout}
         isDark={isDark}

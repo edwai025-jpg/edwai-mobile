@@ -91,6 +91,7 @@ function harness(platform, priorStyle = "dark-content") {
       "@/constants/storePolicy": { SHOW_WEB_PAYMENTS: platform === "web" },
       "@/services/bannerTopLayout": bannerLayout,
       "@/services/bannerUsage": { getBannerUsage: () => ({ percent: 0, countLabel: "0/200 Q" }) },
+      "./QuestionMeter": { QuestionMeter: "QuestionMeter" },
       "@/components/shared/BannerBackground": {},
       "@/assets/images/eduwai-logo.png": "logo",
       "@react-native-async-storage/async-storage": {},

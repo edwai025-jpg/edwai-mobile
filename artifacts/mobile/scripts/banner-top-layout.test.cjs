@@ -93,6 +93,7 @@ function renderBanner({ status, dismissed, inset, platform }) {
     if (name === "@/constants/storePolicy") return { SHOW_WEB_PAYMENTS: true };
     if (name === "@/services/bannerTopLayout") return layoutModule;
     if (name === "@/services/bannerUsage") return { getBannerUsage: () => ({ percent: 0, countLabel: "0/200 Q" }) };
+    if (name === "./QuestionMeter") return { QuestionMeter: "QuestionMeter" };
     if (name === "@/constants/shadow") return { platformShadow: () => ({}) };
     if (name === "expo-linear-gradient") return { LinearGradient: "LinearGradient" };
     if (name === "expo-image") return { Image: "Image" };

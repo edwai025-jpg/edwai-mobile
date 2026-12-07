@@ -172,7 +172,8 @@ export type SessionInfo = {
 };
 
 export type UsageInfo = {
-  status: "active" | "grace_period" | "past_due" | "free" | "cancelled";
+  status: "active" | "grace_period" | "past_due" | "free" | "cancelled" | (string & {});
+  user_id?: number;
   tier_slug?: string;
   tier_name?: string;
   plan_name?: string;
@@ -189,6 +190,15 @@ export type UsageInfo = {
   warning_80_sent?: boolean;
   limit_reached_sent?: boolean;
   renewal_date?: string;
+  /* Fields from GET /api/billing/usage/me used by the question meter (web parity, Dec 2026). */
+  cancellation_state?: string | null;
+  cancellation_effective_at?: string | null;
+  renewal_stopped?: boolean;
+  org_payment_type?: string | null;
+  org_id?: number | null;
+  org_name?: string | null;
+  explain_voice_limit?: number;
+  voice_question_limit?: number;
 };
 
 /* Free plan: the UI shows only the first 10 questions. Display-only — the server
@@ -766,8 +776,10 @@ const api = {
   },
 
   study: {
+    /* Shows the server's real limit, like the web meter. Was: applyFreeDisplayLimit(...) — forced
+       Free plans to display 10 questions; the handoff says never hardcode a limit. */
     getUsage: async (token: string): Promise<UsageInfo> =>
-      applyFreeDisplayLimit(await request<UsageInfo>("/api/billing/usage/me", {}, token)),
+      request<UsageInfo>("/api/billing/usage/me", {}, token),
 
     getBoardStatus: async (token: string): Promise<BoardStatus> => {
       const result = await request<unknown>("/api/student/board-status", {}, token);
