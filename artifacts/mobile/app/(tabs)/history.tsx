@@ -138,7 +138,7 @@ export default function HistoryScreen() {
           </View>
           <Text style={styles.emptyTitle}>No Questions Yet</Text>
           <Text style={styles.emptyDesc}>
-            Your past questions and answers will appear here as you use EdwAI.
+            Your past questions and answers will appear here as you use EDUwAI.
           </Text>
 
           <View style={styles.emptyTips}>

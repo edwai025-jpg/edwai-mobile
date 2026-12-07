@@ -141,7 +141,7 @@ export function HomeFooter({ parentPadding = 24 }: HomeFooterProps) {
         <View style={styles.bottomDivider} />
 
         <View style={styles.bottomBar}>
-          <Text style={styles.copyright}>© 2025 EdwAI. All rights reserved.</Text>
+          <Text style={styles.copyright}>© 2025 EDUwAI. All rights reserved.</Text>
           <View style={styles.legalLinks}>
             <Pressable onPress={() => openLink("https://eduwai.in/login")}>
               <Text style={styles.legalLink}>Privacy Policy</Text>

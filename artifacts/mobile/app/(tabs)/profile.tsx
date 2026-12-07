@@ -459,7 +459,7 @@ export default function ProfileScreen() {
           <View style={st.madeInIndia}>
             <Text style={st.madeInIndiaText}>Made in India 🇮🇳</Text>
           </View>
-          <Text style={st.version}>EdwAI v1.0.0</Text>
+          <Text style={st.version}>EDUwAI v1.0.0</Text>{/* was "EdwAI v1.0.0" */}
         </View>
       </ScrollView>
 

@@ -642,7 +642,7 @@ function TextbooksScreen() {
           <View style={sc.setupCard}>
             <Text style={{ fontSize: 36, marginBottom: 12 }}>🎓</Text>
             <Text style={sc.setupTitle}>Complete Your Profile First</Text>
-            <Text style={sc.setupDesc}>Select your state, board, and class so EdwAI can find the right textbooks for you.</Text>
+            <Text style={sc.setupDesc}>Select your state, board, and class so EDUwAI can find the right textbooks for you.</Text>
           </View>
         )}
 
