@@ -9,18 +9,20 @@ interface ThemeCtx {
   toggleTheme: () => void;
 }
 
+/* Default is light ("secondary"); dark ("primary") only when the user picks it with the theme button.
+   Was: default "primary" (dark) — the saved choice still wins either way. */
 const ThemeContext = createContext<ThemeCtx>({
-  mode: "primary",
-  isDark: true,
+  mode: "secondary",
+  isDark: false,
   toggleTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>("primary");
+  const [mode, setMode] = useState<ThemeMode>("secondary"); // was "primary"
 
   useEffect(() => {
     AsyncStorage.getItem("theme-storage")
-      .then((v) => { if (v === "secondary") setMode("secondary"); })
+      .then((v) => { if (v === "primary" || v === "secondary") setMode(v); }) // was: only restored "secondary"
       .catch(() => {});
   }, []);
 
