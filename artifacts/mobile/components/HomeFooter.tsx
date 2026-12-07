@@ -102,10 +102,10 @@ export function HomeFooter({ parentPadding = 24 }: HomeFooterProps) {
                   styles.contactRow,
                   pressed && { opacity: 0.65 },
                 ]}
-                onPress={() => openLink("mailto:admin@innivai.com") /* was support@edwai.com */}
+                onPress={() => openLink("mailto:support@eduwai.in") /* was support@edwai.com, then admin@innivai.com */}
               >
                 <Feather name={"mail" as FeatherIconName} size={13} color={Colors.primaryLight} />
-                <Text style={styles.contactValue}>admin@innivai.com</Text>
+                <Text style={styles.contactValue}>support@eduwai.in</Text>
               </Pressable>
             </View>
 

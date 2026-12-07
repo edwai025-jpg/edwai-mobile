@@ -10,7 +10,7 @@ Everything the two stores ask for, in the order you'll be asked. Text marked
 | Version | 1.0.0 (build 1) |
 | Category | Education |
 | Price | Free (no in-app purchases in the store apps — see §6) |
-| Support / contact email | techadmin@eduwai.in (use for App Store Connect, Play Console contact and support) |
+| Support / contact email | support@eduwai.in (use for App Store Connect, Play Console contact and support; techadmin@eduwai.in stays the Apple developer login) |
 | Website | https://eduwai.in |
 | Privacy policy | https://eduwai.in/privacy-policy (live, checked 17 Nov 2026) |
 | Terms | https://eduwai.in/terms |
@@ -118,7 +118,7 @@ Tracking: **No** (no App Tracking Transparency prompt needed).
 - Data collected: Personal info (name, email, phone), Photos, Audio (voice), Files & docs (PDFs), App activity (questions asked), Device IDs (push token).
 - Shared with third parties: **No** **[CONFIRM — say Yes if questions are sent to an external AI provider under your name; Google counts service providers as "not shared"]**
 - Encrypted in transit: **Yes** (HTTPS only).
-- Users can request deletion: **Yes** — in-app (Profile → Delete Account). Google also requires a **web link** for deletion requests: **[needed — the website has no /delete-account page yet; add one that tells users to email techadmin@eduwai.in or sign in and delete]**.
+- Users can request deletion: **Yes** — in-app (Profile → Delete Account). Google also requires a **web link** for deletion requests: **[needed — the website has no /delete-account page yet; add one that tells users to email support@eduwai.in or sign in and delete — draft text in store/DELETE-ACCOUNT-PAGE.md]**.
 
 ---
 

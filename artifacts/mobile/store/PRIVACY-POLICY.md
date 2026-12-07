@@ -8,7 +8,7 @@ The live page (last updated November 13, 2026) does not cover the mobile apps. A
 | Section | Change | Why |
 |---|---|---|
 | 1 | Names Innivai Solutions as the Data Fiduciary and adds a postal address | DPDP Act 2023 s.5 and DPDP Rules 2025: the notice must say who the Data Fiduciary is |
-| 1, 7, end | Contact email changed to admin@innivai.com | Matches the app |
+| 1, 7, end | Contact email changed to support@eduwai.in | Matches the app |
 | 2 | New: microphone and voice recordings, camera and photos, profile photo, push notification token, Sign in with Apple, on-device storage | Apple 5.1.1 and Google Play User Data policy: every permission the app asks for must be disclosed |
 | 3 | New: app permission table (what, why, when it is used, how to turn it off) | Apple 5.1.1(ii) and Google Play prominent-disclosure rules |
 | 5 | Adds Firebase Cloud Messaging, Sign in with Apple, Apple App Store and Google Play | Every third party that receives data must be listed |
@@ -41,7 +41,7 @@ EDUwAI ("we", "our", "us") is an AI-powered educational platform built for India
 
 Our Service provides AI-generated learning content with additional curation to support the curricula of different states, boards, and classes.
 
-**Contact:** For privacy-related queries, write to us at **admin@innivai.com**.
+**Contact:** For privacy-related queries, write to us at **support@eduwai.in**.
 
 ## 2. Information We Collect
 
@@ -129,7 +129,7 @@ Under the Digital Personal Data Protection Act, 2023, the DPDP Rules, 2025 and o
 
 - **Access:** get a summary of the personal data we hold about you and how we use it.
 - **Correction:** correct or update your data in your profile settings, or by emailing us.
-- **Deletion:** delete your account and all associated personal data. In the app, go to **Profile → Delete Account**. On the web, visit **eduwai.in/delete-account**, or email admin@innivai.com from your registered email.
+- **Deletion:** delete your account and all associated personal data. In the app, go to **Profile → Delete Account**. On the web, visit **eduwai.in/delete-account**, or email support@eduwai.in from your registered email.
 - **Withdraw consent:** at any time, by turning off a permission in your phone's settings, or by deleting your account. Withdrawing consent does not affect processing done before.
 - **Nominate:** name another person to exercise your rights if you die or become unable to.
 - **Data portability:** request a copy of your data by emailing us.
@@ -137,7 +137,7 @@ Under the Digital Personal Data Protection Act, 2023, the DPDP Rules, 2025 and o
 
 **Grievance Officer**
 Name: [TO FILL]
-Email: admin@innivai.com
+Email: support@eduwai.in
 Address: Innivai Solutions, [TO FILL: postal address]
 
 ## 9. Children's Privacy
@@ -146,7 +146,7 @@ Many EDUwAI users are school students. Under the DPDP Act, 2023, anyone under 18
 
 - If you are under 18, a parent or lawful guardian must agree to this policy and give consent on your behalf before you use the Service. We take reasonable steps to verify that consent, as required by the DPDP Rules, 2025.
 - We do not track, behaviourally monitor or show targeted advertising to children.
-- A parent or guardian can ask to see, correct or delete their child's data at any time by writing to admin@innivai.com.
+- A parent or guardian can ask to see, correct or delete their child's data at any time by writing to support@eduwai.in.
 - If we learn that we collected a child's data without valid parental consent, we will delete it.
 
 ## 10. Cookies, Local Storage and On-Device Data
@@ -184,4 +184,4 @@ This policy is written to comply with:
 
 It also follows the Apple App Store Review Guidelines (Section 5.1) and the Google Play Developer Program Policies (User Data).
 
-**Questions?** Contact us at **admin@innivai.com**.
+**Questions?** Contact us at **support@eduwai.in**.

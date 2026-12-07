@@ -5,8 +5,8 @@ import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewSt
 import { Colors } from "@/constants/colors";
 
 /** Contact address shown under the rights line; tapping opens the phone's email app. */
-// Was: "info@innivai.com"
-export const CONTACT_EMAIL = "admin@innivai.com";
+// Was: "info@innivai.com", then "admin@innivai.com"
+export const CONTACT_EMAIL = "support@eduwai.in";
 const CONTACT_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("EDUwAI enquiry")}`;
 
 // `style` lets a screen tighten the spacing (e.g. directly under another footer line).

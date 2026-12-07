@@ -31,6 +31,6 @@ test("dashboard footer and resource defaults contain no legacy website URLs", ()
     assert.doesNotMatch(source, /https?:\/\/edwai\.(in|com)\b/i);
     assert.match(source, /https:\/\/eduwai\.in\/login/);
     // Website corrections must not rewrite the support email address.
-    assert.match(source, /mailto:admin@innivai\.com/); // was support@edwai.com
+    assert.match(source, /mailto:support@eduwai\.in/); // was support@edwai.com, then admin@innivai.com
   }
 });
