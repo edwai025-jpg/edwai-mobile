@@ -12,8 +12,9 @@ Everything the two stores ask for, in the order you'll be asked. Text marked
 | Price | Free (no in-app purchases in the store apps — see §6) |
 | Support / contact email | support@eduwai.in (use for App Store Connect, Play Console contact and support; techadmin@eduwai.in stays the Apple developer login) |
 | Website | https://eduwai.in |
-| Privacy policy | https://eduwai.in/privacy-policy (live, checked 17 Nov 2026) |
+| Privacy policy | https://eduwai.in/privacy-policy — **live page is out of date (6 Dec 2026): no mic/camera/photos/under-18 sections, and it lists support@edwai.com, which cannot receive mail. Publish `store/PRIVACY-POLICY.md` before submitting.** |
 | Terms | https://eduwai.in/terms |
+| Delete-account page | https://eduwai.in/delete-account — **not built yet (loads a blank page). Text ready in `store/DELETE-ACCOUNT-PAGE.md`.** |
 
 ---
 
@@ -43,9 +44,11 @@ USE YOUR OWN MATERIAL
 
 STUDY TOOLS
 • Flashcards to revise what you've learned
-• Ask by voice — speak your question instead of typing
+• Quizzes to test yourself
+• Ask by voice, or photograph a question from your textbook
+• Type in English or in Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi or Odia
 • History of your recent questions
-• Light and dark themes, English and Hindi
+• Light and dark themes
 
 Sign in with your phone number or email. Your account works on the EDUwAI website too.
 
@@ -67,6 +70,9 @@ AI-generated answers can contain mistakes — always check important answers aga
 | App Store — iPhone 6.9" | 1320 × 2868 (portrait) | iPhone 18 Pro Max simulator |
 | Google Play — phone | 1080 × 1920 minimum, 9:16–2:1 | Pixel emulator |
 | Google Play — feature graphic | 1024 × 500 PNG/JPG | **design needed** |
+| Google Play — app icon | 512 × 512 PNG | `store/assets/play-icon-512.png` |
+
+Google Play rejects screenshots whose long side is more than twice the short side. Samsung S10/S20-class phones capture 1080 × 2280 (2.11:1), so crop those to 1080 × 2160 before uploading.
 
 iPad screenshots are not needed (`supportsTablet: false`).
 Use a demo account (not a real student) so no personal names or emails appear.
@@ -79,8 +85,10 @@ Suggested set (3–6): Textbook picker · An answer from the book · Learn Conce
 Reviewers must be able to sign in. Enter these **directly in App Store Connect
 (App Review Information → Sign-in required) and Play Console (App content → App access)** — do not put the password in this file.
 
-- Demo account: **[you provide — phone/email + fixed OTP or password]**
-- The account should have a board/class with textbooks available, so the reviewer sees answers (not "No classes available yet").
+- Demo account: **email OTP login** (no Indian mobile number needed). The backend accepts one fixed OTP for one reviewer email, set as server settings `REVIEW_LOGIN_EMAIL` / `REVIEW_LOGIN_OTP`; no email is sent for that address. **[backend developer: in progress, 6 Dec 2026]**
+- Suggested email: `appreview@eduwai.in`. Enter the email and OTP only in the two consoles.
+- The account must have a board/class/medium with textbooks, and enough questions (e.g. 200) that the reviewer never hits the limit.
+- After both stores approve the app, change the OTP or remove the settings until the next review.
 
 **Notes for the reviewer (paste into both stores):**
 
@@ -88,13 +96,13 @@ Reviewers must be able to sign in. Enter these **directly in App Store Connect
 EDUwAI answers students' questions from their school textbooks.
 
 To test:
-1. Sign in with the demo account above.
-2. On the Textbooks tab, the class, subject and textbook are pre-selected for this account.
+1. On the sign-in screen tap "Use email instead", enter the demo email, tap "Send OTP", then enter the demo OTP. No email is sent for this account.
+2. On the Textbooks tab, pick a subject and textbook (the class is already set for this account).
 3. Type a question (e.g. "What is photosynthesis?") and tap "Answer from Book" or "Learn Concept".
 4. "Own Books" lets you upload a PDF or add a YouTube video.
 5. Account deletion: Profile → Delete Account.
 
-The app has no in-app purchases. Microphone is used only when the user taps the voice button to ask a question. Camera/photos are used only to set a profile picture or photograph a textbook page.
+The app has no in-app purchases and no links to buy anything. The question meter at the top only shows how many questions the account has used. Microphone is used only when the user taps the voice button to ask a question. Camera/photos are used only to set a profile picture or photograph a textbook page; the photo picker shows only the photo the user chooses.
 ```
 
 ---
@@ -108,15 +116,18 @@ Data **linked to the user**, **not used for tracking** (no third-party ads or tr
 | Contact Info | Name, Email address, Phone number | App functionality, Account |
 | User Content | Photos (profile photo, page photos), Audio (voice questions), Other content (questions, uploaded PDFs, YouTube links) | App functionality |
 | Identifiers | User ID; Device ID (push token) | App functionality |
+| Usage Data | Product interaction (screens opened, content mode chosen — the app sends these events to the EDUwAI backend) | Analytics, App functionality |
 | Other Data | School board, class, state | App functionality, Personalisation |
 
-**[CONFIRM]** whether the backend uses any analytics/crash reporting; if yes, add "Usage Data"/"Diagnostics".
+The app contains no crash-reporting or analytics SDK (only Firebase Cloud Messaging for push), so no "Diagnostics" entry unless the backend adds one.
 Tracking: **No** (no App Tracking Transparency prompt needed).
 
 ## 5. Privacy — Google Play "Data safety"
 
-- Data collected: Personal info (name, email, phone), Photos, Audio (voice), Files & docs (PDFs), App activity (questions asked), Device IDs (push token).
-- Shared with third parties: **No** **[CONFIRM — say Yes if questions are sent to an external AI provider under your name; Google counts service providers as "not shared"]**
+- Data collected: Personal info (name, email, phone, user ID), Photos, Audio (voice recordings), Files & docs (PDFs), App activity (questions asked, in-app interactions), Device or other IDs (push token).
+- Purpose for each: App functionality and Account management; App activity also Analytics.
+- Optional vs required: name/email or phone are required; photos, audio and files are optional (only when the user uses those features).
+- Shared with third parties: **No**. OpenAI, Google Gemini, DeepSeek, SendGrid, Razorpay and Google Cloud process data on EDUwAI's behalf, which Google classes as service providers, not sharing.
 - Encrypted in transit: **Yes** (HTTPS only).
 - Users can request deletion: **Yes** — in-app (Profile → Delete Account). Google also requires a **web link** for deletion requests: **[needed — the website has no /delete-account page yet; add one that tells users to email support@eduwai.in or sign in and delete — draft text in store/DELETE-ACCOUNT-PAGE.md]**.
 
@@ -157,9 +168,10 @@ The app currently runs Google OAuth inside a WebView with a spoofed Chrome user 
 
 ## 8. Ratings questionnaires
 
-- **Apple age rating:** no violence, mature or gambling content. **[CONFIRM]** whether users can see other users' content (no). Recommended: **4+**, but see the note below.
+- **Apple age rating:** no violence, mature or gambling content; users cannot see other users' content. The questionnaire also asks about AI-generated content and chat-style features: answer **Yes** (answers are AI-generated). Apple will set the rating from the answers.
 - **Google content rating (IARC):** Education, no objectionable content.
 - **Google target audience** **[DECIDE]**: if any target users are under 13 (classes 1–7), Google's *Families policy* applies (stricter ads/data rules, teacher-approved review). If you choose **13+**, say so on the listing and in the privacy policy.
+- **India (DPDP Act 2023)** **[DECIDE]**: anyone under 18 is a child and needs verifiable parental consent. The app does not ask for it yet. Either add a parent-consent step at sign-up, or limit the app to 18+ until it exists.
 
 ---
 
