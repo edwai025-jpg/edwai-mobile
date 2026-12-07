@@ -17,7 +17,7 @@ const RESOURCES: { key: string; title: string; sub: string; cfg: string | null; 
   { key: "sr", title: "Study Resources", sub: "Curated links, guides & exam prep", cfg: "social_resources", fallback: "https://eduwai.in/login", colors: ["#8b5cf6", "#9333ea"], icon: "book-open", badge: true },
   // Help email: mobile apps use the address in the app footer; web keeps its original address unchanged.
   // Was (all platforms): fallback "mailto:info@innivai.com?subject=EDUwAI%20support"
-  { key: "hs", title: "Help & Support", sub: "FAQs, troubleshooting & contact", cfg: null, fallback: Platform.OS === "web" ? "mailto:support@edwai.com" : "mailto:info@innivai.com?subject=EDUwAI%20support", colors: ["#10b981", "#0d9488"], icon: "help-circle", badge: false },
+  { key: "hs", title: "Help & Support", sub: "FAQs, troubleshooting & contact", cfg: null, fallback: Platform.OS === "web" ? "mailto:admin@innivai.com" : "mailto:admin@innivai.com?subject=EDUwAI%20support", colors: ["#10b981", "#0d9488"], icon: "help-circle", badge: false },
 ];
 /* Store apps hide the "COMING SOON" rows: App Store / Play reviewers reject placeholder features
    and links to channels that don't exist yet. Web still shows them. Remove a row's `badge` once
