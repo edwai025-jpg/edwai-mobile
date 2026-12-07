@@ -129,7 +129,7 @@ Under the Digital Personal Data Protection Act, 2023, the DPDP Rules, 2025 and o
 
 - **Access:** get a summary of the personal data we hold about you and how we use it.
 - **Correction:** correct or update your data in your profile settings, or by emailing us.
-- **Deletion:** delete your account and all associated personal data. In the app, go to **Profile → Delete Account**. On the web, visit **eduwai.in/delete-account**, or email support@eduwai.in from your registered email.
+- **Deletion:** delete your account and all associated personal data. In the app, go to **Profile → Danger Zone → Delete my account permanently**. On the web, visit **eduwai.in/delete-account**, or email support@eduwai.in from your registered email.
 - **Withdraw consent:** at any time, by turning off a permission in your phone's settings, or by deleting your account. Withdrawing consent does not affect processing done before.
 - **Nominate:** name another person to exercise your rights if you die or become unable to.
 - **Data portability:** request a copy of your data by emailing us.

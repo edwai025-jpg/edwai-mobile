@@ -100,7 +100,7 @@ To test:
 2. On the Textbooks tab, pick a subject and textbook (the class is already set for this account).
 3. Type a question (e.g. "What is photosynthesis?") and tap "Answer from Book" or "Learn Concept".
 4. "Own Books" lets you upload a PDF or add a YouTube video.
-5. Account deletion: Profile → Delete Account.
+5. Account deletion: Profile → Danger Zone → Delete my account permanently.
 
 The app has no in-app purchases and no links to buy anything. The question meter at the top only shows how many questions the account has used. Microphone is used only when the user taps the voice button to ask a question. Camera/photos are used only to set a profile picture or photograph a textbook page; the photo picker shows only the photo the user chooses.
 ```
@@ -129,7 +129,7 @@ Tracking: **No** (no App Tracking Transparency prompt needed).
 - Optional vs required: name/email or phone are required; photos, audio and files are optional (only when the user uses those features).
 - Shared with third parties: **No**. OpenAI, Google Gemini, DeepSeek, SendGrid, Razorpay and Google Cloud process data on EDUwAI's behalf, which Google classes as service providers, not sharing.
 - Encrypted in transit: **Yes** (HTTPS only).
-- Users can request deletion: **Yes** — in-app (Profile → Delete Account). Google also requires a **web link** for deletion requests: **[needed — the website has no /delete-account page yet; add one that tells users to email support@eduwai.in or sign in and delete — draft text in store/DELETE-ACCOUNT-PAGE.md]**.
+- Users can request deletion: **Yes** — in-app (Profile → Danger Zone → Delete my account permanently). Google also requires a **web link** for deletion requests: **[needed — the website has no /delete-account page yet; add one that tells users to email support@eduwai.in or sign in and delete — draft text in store/DELETE-ACCOUNT-PAGE.md]**.
 
 ---
 

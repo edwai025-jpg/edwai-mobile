@@ -19,8 +19,8 @@ You can delete your EDUwAI account and personal data at any time. This works the
 ## Option 1: Delete it yourself (fastest)
 
 1. Sign in to EDUwAI in the app or at eduwai.in.
-2. Go to **Profile**.
-3. Tap **Delete Account** and confirm.
+2. Go to **Profile**. In the **Danger Zone**, tap **Delete my account permanently**.
+3. Type **DELETE** in capital letters, then tap **Delete Account**.
 
 Your account is closed straight away.
 
