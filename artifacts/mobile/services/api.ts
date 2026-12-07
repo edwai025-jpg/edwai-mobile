@@ -748,10 +748,13 @@ const api = {
         token
       ),
 
+    /** DELETE /api/student/profile — same call as the web Danger Zone. No body, no user ID: the server
+     *  takes the account from the token. Success is HTTP 200 with { success: true, message }. Never retried
+     *  automatically: there is no idempotency key or status endpoint (delete-account handoff, Dec 2026). */
     deleteAccount: (token: string) =>
-      request<{ message: string }>(
+      request<{ success?: boolean; message?: string }>(
         "/api/student/profile",
-        { method: "DELETE" },
+        { method: "DELETE", headers: { Accept: "application/json" } },
         token
       ),
 

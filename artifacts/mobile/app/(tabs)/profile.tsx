@@ -29,6 +29,8 @@ import api, { getProfilePhotoSource, UsageInfo } from "@/services/api";
 import { legalUrls } from "@/services/onboarding";
 import { SHOW_WEB_PAYMENTS } from "@/constants/storePolicy";
 import { useProfileAlert } from "@/hooks/useProfileAlert";
+import DeleteAccountSection from "@/components/DeleteAccountSection";
+import { clearLocalAccountData, requestAccountDeletion } from "@/services/accountDeletion";
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>["name"];
 type MaterialIconName = React.ComponentProps<typeof MaterialIcons>["name"];
@@ -231,32 +233,20 @@ export default function ProfileScreen() {
       },
     ]);
 
-  const handleDeleteAccount = () =>
-    showAlert(
-      "Delete Account",
-      "This will permanently delete your account and all your data. This action cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            if (accessToken) {
-              try {
-                await api.profile.deleteAccount(accessToken);
-              } catch (e) {
-                showAlert("Delete Failed", e instanceof Error ? e.message : "Your account could not be deleted. Please try again.");
-                return;
-              }
-            } else {
-              showAlert("Delete Failed", "Please sign in again.");
-              return;
-            }
-            await logout({ localOnly: true });
-          },
-        },
-      ]
-    );
+  /* Account deletion — web parity (Profile → Account → Danger Zone). Was a two-button alert that
+     signed out locally only. Now: typed DELETE confirmation, one DELETE request, and only a confirmed
+     success clears this student's data on the phone and signs out (with server-side token revoke). */
+  const scrollRef = useRef<ScrollView>(null);
+  const handleDeleteAccount = async () => {
+    const outcome = await requestAccountDeletion(accessToken);
+    if (outcome.kind === "deleted") {
+      const userId = user?.id;
+      await clearLocalAccountData(userId);
+      await logout();
+      showAlert("Account deleted", "Your EDUwAI account has been deleted and you have been signed out.");
+    }
+    return outcome;
+  };
 
   const pageBgColors = isDark
     ? [Colors.darkBg1, Colors.darkBg2] as const
@@ -311,6 +301,8 @@ export default function ProfileScreen() {
       </LinearGradient>
 
       <ScrollView
+        ref={scrollRef}
+        keyboardShouldPersistTaps="handled"
         style={st.scroll}
         contentContainerStyle={[st.content, { paddingBottom: bottomInset + 100 }]}
         showsVerticalScrollIndicator={false}
@@ -452,15 +444,14 @@ export default function ProfileScreen() {
               onPress={handleLogout}
               loading={loggingOut}
             />
-            <RowDivider />
-            <MenuRow
-              icon={<Feather name={"trash-2" as FeatherName} size={17} color={Colors.danger} />}
-              title="Delete Account"
-              subtitle="Permanently delete your account and all data"
-              danger
-              onPress={handleDeleteAccount}
-            />
+            {/* Delete Account row moved to the Danger Zone below (web parity). */}
           </View>
+          <DeleteAccountSection
+            isDark={isDark}
+            onDelete={handleDeleteAccount}
+            onSignOutHere={() => { void logout({ localOnly: true }); }}
+            onFocusInput={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250)}
+          />
         </View>
 
         {/* ── Footer ── */}

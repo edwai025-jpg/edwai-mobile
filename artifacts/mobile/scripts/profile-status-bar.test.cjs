@@ -82,6 +82,8 @@ function harness(platform, priorStyle = "dark-content") {
       "@/constants/shadow": { platformShadow: () => ({}) },
       "@/services/api": {},
       "@/hooks/useProfileAlert": { useProfileAlert: () => ({ showAlert: noop }) },
+      "@/components/DeleteAccountSection": { __esModule: true, default: "DeleteAccountSection" },
+      "@/services/accountDeletion": { requestAccountDeletion: async () => ({ kind: "failed", message: "" }), clearLocalAccountData: async () => {} },
       "@/components/AccountEditModal": {},
       "@/components/EducationEditModal": {},
       "@/components/SessionsModal": {},

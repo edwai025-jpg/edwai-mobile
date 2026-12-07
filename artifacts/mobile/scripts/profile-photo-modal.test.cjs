@@ -46,6 +46,8 @@ function fixture(os = "ios", overrides = {}) {
     "@/context/auth": { useAuth: () => ({ user: { id: 42, name: "Fixture Learner" } }) },
     "@/context/theme": { useTheme: () => ({ isDark: true }) },
     "@/hooks/useProfileAlert": { useProfileAlert: () => ({ showAlert: noop, alertDialog: null }) },
+    "@/components/DeleteAccountSection": { __esModule: true, default: "DeleteAccountSection" },
+    "@/services/accountDeletion": { requestAccountDeletion: async () => ({ kind: "failed", message: "" }), clearLocalAccountData: async () => {} },
     "@/hooks/useAccountDetails": { useAccountDetails: () => ({ name: "Pending Draft", email: "", phone: "" }) },
     "@/hooks/useProfilePhoto": { useProfilePhoto: () => photo },
     "@/services/api": { default: {} },
