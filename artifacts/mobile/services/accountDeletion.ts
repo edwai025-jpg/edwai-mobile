@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 import api, { ApiError } from "./api";
 import { sourcePreferenceKey } from "./learningSetup";
+import { forgetAgeAnswer } from "./ageConsentStore";
 
 /* Account deletion, matching the web Profile → Account → Danger Zone (delete-account handoff, Dec 2026).
    One DELETE /api/student/profile call, never repeated automatically. Only a confirmed success signs
@@ -51,7 +52,7 @@ export async function requestAccountDeletion(accessToken: string | null): Promis
  *  their saved learning-source choice and any temporary answer audio. Nothing else on the phone. */
 export async function clearLocalAccountData(userId: number | undefined): Promise<void> {
   const tasks: Promise<unknown>[] = [];
-  if (userId !== undefined) tasks.push(AsyncStorage.removeItem(sourcePreferenceKey(userId)));
+  if (userId !== undefined) tasks.push(AsyncStorage.removeItem(sourcePreferenceKey(userId)), forgetAgeAnswer(userId));
   const dir = FileSystem.cacheDirectory;
   if (dir) {
     tasks.push(

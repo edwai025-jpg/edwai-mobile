@@ -456,10 +456,10 @@ export default function ProfileScreen() {
 
         {/* ── Footer ── */}
         <View style={st.footer}>
-          <View style={st.madeInIndia}>
-            <Text style={st.madeInIndiaText}>Made in India 🇮🇳</Text>
+          <View style={[st.madeInIndia, !isDark && { backgroundColor: "#eef2ff" }]}>
+            <Text style={[st.madeInIndiaText, !isDark && { color: "#4b5563" }]}>Made in India 🇮🇳</Text>
           </View>
-          <Text style={st.version}>EDUwAI v1.0.0</Text>{/* was "EdwAI v1.0.0" */}
+          <Text style={[st.version, !isDark && { color: "#6b7280" }]}>EDUwAI v1.0.0</Text>{/* was "EdwAI v1.0.0" */}
         </View>
       </ScrollView>
 

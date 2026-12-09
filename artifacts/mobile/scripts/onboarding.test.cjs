@@ -142,6 +142,7 @@ function authHarness(overrides = {}, seed = {}) {
     "@/services/credentialStorage": { credentialStorage: storage },
     "@/services/supportPush": { supportPush: { suspendIdentity() {} } },
     "@/services/supportSession": { supportStorageKey: identity => identity },
+    "@/services/ageConsentStore": { syncAgeAnswer: async () => {} },
     "@tanstack/react-query": { useQueryClient: () => queryClient },
   };
   const mod = load("../context/auth.tsx", { require: name => {

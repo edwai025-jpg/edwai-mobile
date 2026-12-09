@@ -48,6 +48,12 @@ Store, in a consent table or on the user row:
 
 **Until this is deployed, the app asks for consent but the backend may silently drop it.**
 
+What the app does in the meantime (Dec 2026):
+- If the profile save is refused with **400 or 422** because of these fields, the app saves the profile again without them, so the student can finish setup.
+- If the server doesn't return `age_group`, the app keeps the answer on the phone for that account and doesn't ask again.
+- On each launch it sends `PATCH /api/auth/me/profile` with only `age_group` and `guardian_consent`, until the server returns `age_group`; then it deletes the phone copy. **Please accept a PATCH that contains only these two fields.**
+- That phone copy only exists on the student's phone. Answers given there before the backend is ready reach the server only when the student opens the app again after deployment.
+
 ## 2. Return the fields from `GET /api/auth/me` (and the profile save response)
 
 ```json

@@ -12,6 +12,7 @@ import api, { ApiError, ApiUser, SetupProfilePayload } from "@/services/api";
 import { credentialStorage } from "@/services/credentialStorage";
 import { supportPush } from "@/services/supportPush";
 import { supportStorageKey } from "@/services/supportSession";
+import { syncAgeAnswer } from "@/services/ageConsentStore";
 import { useQueryClient } from "@tanstack/react-query";
 
 
@@ -484,6 +485,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     return applyServerUser(res.user, epoch);
   }, [runProfileRequest, applyServerUser]);
+
+  /* Parent consent kept on the phone while the backend couldn't store it: send it again. */
+  useEffect(() => {
+    if (user?.id === undefined || !accessToken) return;
+    void syncAgeAnswer(user.id, user.ageGroup, accessToken);
+  }, [user?.id, user?.ageGroup, accessToken]);
 
   const saveSetupProfile = useCallback(async (data: SetupProfilePayload) => {
     const epoch = sessionEpoch.current;

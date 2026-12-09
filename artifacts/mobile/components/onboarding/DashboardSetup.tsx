@@ -9,6 +9,7 @@ import AvailableCurricula from "./AvailableCurricula";
 import { Btn, Collapsible, errorText, Field, isAmbiguous, Loading, Notice, SetupSelect, usePalette } from "./SetupKit";
 import SetupContact from "./SetupContact";
 import AgeConsent, { AgeConsentErrors, ageConsentPayload, EMPTY_AGE_CONSENT, validateAgeConsent } from "./AgeConsent";
+import { isFieldRejection, readAgeAnswer, rememberAgeAnswer, withoutAgeFields } from "@/services/ageConsentStore";
 import { openExternal } from "./ui";
 import { legalUrls, validateName } from "@/services/onboarding";
 
@@ -43,9 +44,16 @@ export default function DashboardSetup({ mode, status, onBack, onSaved, onSwitch
   const [ageConsent, setAgeConsent] = useState(EMPTY_AGE_CONSENT);
   const [ageErrors, setAgeErrors] = useState<AgeConsentErrors>({});
   const [ageSaved, setAgeSaved] = useState(false);
+  const [ageKnownHere, setAgeKnownHere] = useState<boolean | null>(null);
   const saveLock = useRef(false);
-  /* Ask the age band (and parent consent if under 18) until the account has one on the server. */
-  const needsAge = !user?.ageGroup && !ageSaved;
+  /* Already answered on this phone (the server may not keep it yet): don't ask again. */
+  useEffect(() => {
+    let alive = true;
+    void readAgeAnswer(user?.id).then(a => { if (alive) setAgeKnownHere(!!a); });
+    return () => { alive = false; };
+  }, [user?.id]);
+  /* Ask the age band (and parent consent if under 18) until the account has one. */
+  const needsAge = !user?.ageGroup && !ageSaved && ageKnownHere !== true;
 
   const requiresTerms = status.requires_terms && !termsSaved;
   const nameErr = validateName(name);
@@ -76,9 +84,23 @@ export default function DashboardSetup({ mode, status, onBack, onSaved, onSwitch
       const agePayload = needsAge
         ? ageConsentPayload(ageConsent, { terms_version: status.terms_version, privacy_notice_version: status.privacy_notice_version })
         : {};
-      const result = await saveSetupProfile({ full_name: normalizeName(name), ...extra, ...termsPayload(), ...agePayload });
+      const payload = { full_name: normalizeName(name), ...extra, ...termsPayload(), ...agePayload };
+      let result;
+      try {
+        result = await saveSetupProfile(payload);
+      } catch (e) {
+        // Backend not updated for the new fields yet: it refused the whole save, so nothing was
+        // stored. Save the profile without them; the answer is kept on the phone and sent later.
+        if (!agePayload.age_group || !isFieldRejection(e)) throw e;
+        result = await saveSetupProfile(withoutAgeFields(payload));
+      }
+      if (agePayload.age_group) {
+        setAgeSaved(true);
+        if (!result.user.ageGroup && user?.id !== undefined) {
+          await rememberAgeAnswer(user.id, { age_group: agePayload.age_group, guardian_consent: agePayload.guardian_consent });
+        }
+      }
       if (result.learningTermsSaved) setTermsSaved(true);
-      if (agePayload.age_group) setAgeSaved(true);
       return result;
     } finally { saveLock.current = false; }
   };

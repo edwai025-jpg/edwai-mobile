@@ -556,6 +556,8 @@ const api = {
         learning_terms?: LearningTerms;
         phone?: string;
         terms_accepted?: boolean;
+        age_group?: AgeGroup;
+        guardian_consent?: GuardianConsent;
       }
     ) =>
       request<{ success: boolean; profile_complete: boolean; learning_terms_saved?: boolean; user: ApiUser }>(
