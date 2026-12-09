@@ -87,6 +87,7 @@ Reviewers must be able to sign in. Enter these **directly in App Store Connect
 
 - Demo account: **email OTP login** (no Indian mobile number needed). The backend accepts one fixed OTP for one reviewer email, set as server settings `REVIEW_LOGIN_EMAIL` / `REVIEW_LOGIN_OTP`; no email is sent for that address. **[backend developer: in progress, 6 Dec 2026]**
 - Suggested email: `appreview@eduwai.in`. Enter the email and OTP only in the two consoles.
+- Backup if the demo account isn't ready: reviewers can create an account with **Continue with Google** or **Sign in with Apple** (fixed 8 Dec 2026). Google still recommends a demo account, so add it as soon as the backend has it. Backend requests: `store/BACKEND-TODO.md`.
 - The account must have a board/class/medium with textbooks, and enough questions (e.g. 200) that the reviewer never hits the limit.
 - After both stores approve the app, change the OTP or remove the settings until the next review.
 
@@ -96,8 +97,9 @@ Reviewers must be able to sign in. Enter these **directly in App Store Connect
 EDUwAI answers students' questions from their school textbooks.
 
 To test:
-1. On the sign-in screen tap "Use email instead", enter the demo email, tap "Send OTP", then enter the demo OTP. No email is sent for this account.
-2. On the Textbooks tab, pick a subject and textbook (the class is already set for this account).
+1. Sign in with the demo account: on the sign-in screen tap "Use email instead", enter the demo email, tap "Send OTP", then enter the demo OTP. No email is sent for this account.
+   Or create a new account with "Continue with Google" (Android and iPhone) or "Sign in with Apple" (iPhone). A new account is asked for its name, class and age; choosing "Under 18" asks for a parent's or guardian's consent (required by Indian law).
+2. On the Textbooks tab, pick a subject and textbook (the class is already set for the demo account).
 3. Type a question (e.g. "What is photosynthesis?") and tap "Answer from Book" or "Learn Concept".
 4. "Own Books" lets you upload a PDF or add a YouTube video.
 5. Account deletion: Profile → Danger Zone → Delete my account permanently.
