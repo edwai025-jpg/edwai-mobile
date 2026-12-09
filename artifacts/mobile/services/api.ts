@@ -986,7 +986,10 @@ const api = {
     ) => streamQueryPhase2(body.document_id, { question: body.question, mode: body.mode }, token, onChunk, signal),
   },
 
-  googleAuthUrl: `${PROD_URL}/api/auth/google`,
+  /* Start Google sign-in on the same host Google returns to (api.eduwai.in), so the server's
+     sign-in safety cookie is there on return. Was `${PROD_URL}/api/auth/google`, which failed with
+     a CSRF error because the cookie stayed on the Cloud Run host. */
+  googleAuthUrl: "https://api.eduwai.in/api/auth/google",
   googleRedirectBase: "https://edwai-prod-70474.web.app",
 };
 
