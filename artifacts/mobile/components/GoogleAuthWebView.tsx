@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardController } from "react-native-keyboard-controller";
 
 import { Colors } from "@/constants/colors";
+import { parseGoogleAuthRedirectUrl, type GoogleRedirectOutcome } from "@/services/phoneSignupPolicy";
 
 // Exact hostnames the backend redirects to after Google OAuth
 const AUTH_DONE_HOSTS = ["edwai-prod-70474.web.app", "eduwai.in"];
@@ -35,24 +36,16 @@ const TOKEN_EXTRACTOR_JS = `
     var knownHosts = ${JSON.stringify(AUTH_DONE_HOSTS)};
     var isAuthDone = knownHosts.some(function(h) { return hostname === h; });
     if (!isAuthDone) return;
-    var url = window.location.href;
-    var m = url.match(/[?&#]token=([^&#\\s]+)/);
-    if (m) {
-      window.ReactNativeWebView.postMessage(JSON.stringify({
-        type: "auth_token",
-        url: url,
-        token: decodeURIComponent(m[1])
-      }));
-    }
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      type: "auth_redirect",
+      url: window.location.href
+    }));
   } catch (e) {}
 })();
 true;
 `;
 
-export type GoogleAuthResult =
-  | { type: "success"; token: string; profileComplete: boolean }
-  | { type: "cancel" }
-  | { type: "error"; message: string };
+export type GoogleAuthResult = GoogleRedirectOutcome;
 
 type Props = {
   visible: boolean;
@@ -79,16 +72,35 @@ export function GoogleAuthWebView({ visible, authUrl, onResult }: Props) {
     onResult(result);
   };
 
-  // Primary token extraction — runs after each page load via injectedJavaScript
+  const handleRedirectUrl = (url: string): boolean => {
+    const outcome = parseGoogleAuthRedirectUrl(url, AUTH_DONE_HOSTS);
+    if (!outcome) return false;
+    finish(outcome);
+    return true;
+  };
+
+  // Primary redirect extraction — runs after each page load via injectedJavaScript
   const handleMessage = (event: { nativeEvent: { data: string } }) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data.type !== "auth_token" || !data.token) return;
-      const profileComplete = (data.url as string).includes("/student");
-      finish({ type: "success", token: data.token, profileComplete });
+      if (data.type === "auth_redirect" && typeof data.url === "string") {
+        handleRedirectUrl(data.url);
+      }
     } catch {
       // Ignore malformed messages
     }
+  };
+
+  const handleNavigationStateChange = (navState: { url?: string }) => {
+    if (navState.url) handleRedirectUrl(navState.url);
+  };
+
+  const handleShouldStartLoad = (request: { url?: string }) => {
+    if (request.url && request.url.startsWith("edwai://")) {
+      handleRedirectUrl(request.url);
+      return false;
+    }
+    return true;
   };
 
   const handleClose = () => finish({ type: "cancel" });
@@ -130,6 +142,8 @@ export function GoogleAuthWebView({ visible, authUrl, onResult }: Props) {
           userAgent={USER_AGENT}
           injectedJavaScript={TOKEN_EXTRACTOR_JS}
           onMessage={handleMessage}
+          onNavigationStateChange={handleNavigationStateChange}
+          onShouldStartLoadWithRequest={handleShouldStartLoad}
           onLoadEnd={() => {
             if (!firstLoadRef.current) {
               firstLoadRef.current = true;

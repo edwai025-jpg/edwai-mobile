@@ -20,6 +20,7 @@ import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/auth";
 import api, { ApiError } from "@/services/api";
 import { forgetChallenge, getActiveChallenge, recoverPendingChallenge, rememberChallenge, retryDeadline } from "@/services/otpChallenge";
+import { isPhoneSignupRequiredError, PHONE_SIGNUP_REQUIRED_CODE } from "@/services/phoneSignupPolicy";
 
 export default function OTPScreen() {
   const router = useRouter();
@@ -86,6 +87,11 @@ export default function OTPScreen() {
       forgetChallenge();
       router.replace("/(tabs)");
     } catch (e) {
+      if (isPhoneSignupRequiredError(e)) {
+        forgetChallenge();
+        router.replace({ pathname: "/login", params: { mode: "signup", error: PHONE_SIGNUP_REQUIRED_CODE } });
+        return;
+      }
       const msg = e instanceof ApiError ? e.message : "Invalid or expired OTP. Please try again.";
       setErrorMsg(msg);
       setOtp(["", "", "", "", "", ""]);
@@ -109,6 +115,11 @@ export default function OTPScreen() {
       setOtp(["", "", "", "", "", ""]);
       refs.current[0]?.focus();
     } catch (e) {
+      if (isPhoneSignupRequiredError(e)) {
+        forgetChallenge();
+        router.replace({ pathname: "/login", params: { mode: "signup", error: PHONE_SIGNUP_REQUIRED_CODE } });
+        return;
+      }
       const pending = recoverPendingChallenge(challenge.type, challenge.value, e);
       if (pending) { setChallenge(pending); setRetryAt(pending.retryAt); setNow(Date.now()); return; }
       const deadline = retryDeadline(e);
@@ -155,7 +166,12 @@ export default function OTPScreen() {
                 </Text>
               </Pressable>
             </Text>
-            {!!challenge.notice && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{challenge.notice}</Text>}
+            {!!challenge.notice && (
+              <View style={styles.noticeBanner} accessibilityLiveRegion="polite">
+                <Feather name="info" size={14} color={Colors.primaryDark} />
+                <Text style={styles.noticeText}>{challenge.notice}</Text>
+              </View>
+            )}
 
             {/* Error banner */}
             {!!errorMsg && (
@@ -267,6 +283,12 @@ const styles = StyleSheet.create({
     fontSize: 13, fontFamily: "Inter_500Medium", color: Colors.primary,
     textDecorationLine: "underline",
   },
+  noticeBanner: {
+    flexDirection: "row", alignItems: "flex-start", gap: 8,
+    backgroundColor: Colors.blueTint, borderWidth: 1, borderColor: Colors.blueTintBorder,
+    borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 14,
+  },
+  noticeText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", color: Colors.primaryDark, lineHeight: 18 },
   errorBanner: {
     flexDirection: "row", alignItems: "flex-start", gap: 8,
     backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA",

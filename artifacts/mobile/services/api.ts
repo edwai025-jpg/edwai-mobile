@@ -410,7 +410,9 @@ async function readApiResponse<T>(res: Pick<Response, "status" | "ok" | "text"> 
     const detail = typeof rawDetail === "string" ? rawDetail
       : Array.isArray(rawDetail)
         ? rawDetail.map((item: { msg?: string }) => item?.msg).filter(Boolean).join("; ") || `HTTP ${res.status}`
-        : `HTTP ${res.status}`;
+        : rawDetail && typeof rawDetail === "object" && typeof (rawDetail as { message?: unknown }).message === "string"
+          ? (rawDetail as { message: string }).message
+          : `HTTP ${res.status}`;
     const retryHeader = res.headers?.get("Retry-After");
     const retrySeconds = retryHeader ? (/^\d+$/.test(retryHeader)
       ? Number(retryHeader) : Math.max(0, Math.ceil((Date.parse(retryHeader) - Date.now()) / 1000))) : undefined;

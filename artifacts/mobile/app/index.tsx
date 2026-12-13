@@ -2,7 +2,7 @@ import { platformShadow } from "@/constants/shadow";
 import { Feather, FontAwesome } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -19,13 +19,19 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as AppleAuthentication from "expo-apple-authentication";
-import { GoogleAuthWebView } from "@/components/GoogleAuthWebView";
+import { GoogleAuthWebView, type GoogleAuthResult } from "@/components/GoogleAuthWebView";
 import RightsFooter from "@/components/RightsFooter";
 import { APPLE_SIGNIN_ENABLED, SHOW_GOOGLE_LOGIN } from "@/constants/storePolicy";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/auth";
 import api, { ApiError } from "@/services/api";
 import { rememberChallenge, recoverPendingChallenge, resumeChallenge, retryDeadline } from "@/services/otpChallenge";
+import {
+  isPhoneSignupRequiredError,
+  PHONE_SIGNUP_REQUIRED_CODE,
+  PHONE_SIGNUP_REQUIRED_MESSAGE,
+  validateLoginEmail,
+} from "@/services/phoneSignupPolicy";
 
 type LoginTab = "phone" | "email";
 
@@ -33,10 +39,14 @@ type EntryMode = "signup" | "login";
 
 export default function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ mode?: string; error?: string }>();
   const insets = useSafeAreaInsets();
   const { loginWithGoogleToken, loginWithApple } = useAuth();
   const [appleLoading, setAppleLoading] = useState(false);
-  const [mode, setMode] = useState<EntryMode>("login");
+  const initialPhoneNotice = params.error === PHONE_SIGNUP_REQUIRED_CODE;
+  const [mode, setMode] = useState<EntryMode>(
+    initialPhoneNotice || params.mode === "signup" ? "signup" : "login",
+  );
   const [activeTab, setActiveTab] = useState<LoginTab>("phone");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -44,6 +54,7 @@ export default function LoginScreen() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showGoogleAuth, setShowGoogleAuth] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [phoneSignupNotice, setPhoneSignupNotice] = useState(initialPhoneNotice);
   const [sendRetryAt, setSendRetryAt] = useState(0);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -51,6 +62,20 @@ export default function LoginScreen() {
     const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
   }, [sendRetryAt]);
+  useEffect(() => {
+    if (params.error === PHONE_SIGNUP_REQUIRED_CODE) {
+      setMode("signup");
+      setActiveTab("phone");
+      setErrorMsg("");
+      setSendRetryAt(0);
+      setPhoneSignupNotice(true);
+    } else if (params.mode === "signup") {
+      setMode("signup");
+      setActiveTab("phone");
+    } else if (params.mode === "login") {
+      setMode("login");
+    }
+  }, [params.error, params.mode]);
   const cooldown = Math.max(0, Math.ceil((sendRetryAt - now) / 1000));
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
@@ -60,18 +85,34 @@ export default function LoginScreen() {
   const authBusy = loading || googleLoading || appleLoading || showGoogleAuth;
   const showSocial = mode === "login";
 
+  const triggerPhoneSignupRequired = () => {
+    setMode("signup");
+    setActiveTab("phone");
+    setErrorMsg("");
+    setSendRetryAt(0);
+    setPhoneSignupNotice(true);
+    if (typeof router.setParams === "function") {
+      router.setParams({ mode: "signup", error: PHONE_SIGNUP_REQUIRED_CODE });
+    }
+  };
+
   const changeMode = (next: EntryMode) => {
     if (authBusy || next === mode) return;
     setMode(next);
     setActiveTab("phone");
     setErrorMsg("");
+    setPhoneSignupNotice(false);
     setSendRetryAt(0);
+    if (typeof router.setParams === "function") {
+      router.setParams({ mode: next, error: undefined });
+    }
   };
 
   const switchMethod = (next: LoginTab) => {
     if (authBusy || mode !== "login") return;
     setActiveTab(next);
     setErrorMsg("");
+    setPhoneSignupNotice(false);
     setSendRetryAt(0);
   };
 
@@ -90,17 +131,7 @@ export default function LoginScreen() {
     return null;
   };
 
-  const validateEmail = () => {
-    if (!email.trim()) return "Please enter your email address";
-    if (email.length < 5 || email.length > 254) return "Invalid email address";
-    if ((email.match(/@/g) ?? []).length !== 1) return "Invalid email address";
-    const [local, domain] = email.split("@");
-    if (!local || local.startsWith(".") || local.endsWith(".") || local.includes("..")) return "Invalid email format";
-    if (!domain || !domain.includes(".")) return "Invalid email domain";
-    const tld = domain.split(".").pop() ?? "";
-    if (tld.length < 2) return "Invalid email TLD";
-    return null;
-  };
+  const validateEmail = () => validateLoginEmail(email);
 
   const handleSendOTP = async () => {
     if (authBusy || !canSend) return;
@@ -121,8 +152,13 @@ export default function LoginScreen() {
           ? await api.auth.sendPhoneOtp(recipient) : await api.auth.sendEmailOtp(recipient);
         rememberChallenge(activeTab, recipient, response);
       }
+      setPhoneSignupNotice(false);
       router.push("/otp");
     } catch (e) {
+      if (isPhoneSignupRequiredError(e)) {
+        triggerPhoneSignupRequired();
+        return;
+      }
       if (recoverPendingChallenge(activeTab, recipient, e)) { router.push("/otp"); return; }
       const deadline = retryDeadline(e);
       if (deadline) { setSendRetryAt(deadline); setNow(Date.now()); }
@@ -175,9 +211,13 @@ export default function LoginScreen() {
     setShowGoogleAuth(true);
   };
 
-  const handleGoogleResult = async (result: { type: string; token?: string; profileComplete?: boolean; message?: string }) => {
+  const handleGoogleResult = async (result: GoogleAuthResult) => {
     setShowGoogleAuth(false);
     if (result.type === "cancel") return;
+    if (result.type === "phone_signup_required") {
+      triggerPhoneSignupRequired();
+      return;
+    }
     if (result.type === "error") {
       setErrorMsg(result.message ?? "Google sign-in failed. Please try again.");
       return;
@@ -185,7 +225,7 @@ export default function LoginScreen() {
     if (result.type === "success" && result.token) {
       setGoogleLoading(true);
       try {
-        await loginWithGoogleToken(result.token, "", result.profileComplete ?? false);
+        await loginWithGoogleToken(result.token, result.refreshToken ?? "", result.profileComplete ?? false);
         router.replace("/(tabs)");
       } catch (e) {
         const msg = e instanceof ApiError ? e.message : "Google sign-in failed. Please try again.";
@@ -252,6 +292,18 @@ export default function LoginScreen() {
               })}
             </View>
 
+            {phoneSignupNotice && (
+              <View
+                style={styles.noticeBanner}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                testID="login-phone-signup-notice"
+              >
+                <Feather name="info" size={15} color={Colors.authNoticeText} style={{ marginTop: 1 }} />
+                <Text style={styles.noticeText}>{PHONE_SIGNUP_REQUIRED_MESSAGE}</Text>
+              </View>
+            )}
+
             {activeTab === "phone" ? (
               <>
                 <Text style={styles.label} testID="login-label-phone" nativeID="login-label-phone">Phone number</Text>
@@ -280,24 +332,33 @@ export default function LoginScreen() {
             ) : (
               <>
                 <Text style={styles.label} testID="login-label-email" nativeID="login-label-email">Email address</Text>
-                <TextInput
-                  testID="login-email-input"
-                  accessibilityLabel="Email address"
-                  accessibilityLabelledBy="login-label-email"
-                  style={[styles.emailInput, !!errorMsg && styles.inputError]}
-                  placeholder="Enter your email address"
-                  placeholderTextColor={Colors.placeholder}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  returnKeyType="send"
-                  editable={!authBusy}
-                  onSubmitEditing={() => { if (canSend && !authBusy) handleSendOTP(); }}
-                  value={email}
-                  onChangeText={(t) => { setEmail(t); setErrorMsg(""); }}
-                />
+                <View style={[styles.emailRow, !!errorMsg && styles.inputError]}>
+                  <Feather name="mail" size={16} color={Colors.gray400} style={styles.emailIcon} />
+                  <TextInput
+                    testID="login-email-input"
+                    accessibilityLabel="Email address"
+                    accessibilityLabelledBy="login-label-email"
+                    style={styles.emailInput}
+                    placeholder="Enter your email address"
+                    placeholderTextColor={Colors.placeholder}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    textContentType="emailAddress"
+                    returnKeyType="send"
+                    editable={!authBusy}
+                    onBlur={() => {
+                      if (email.trim()) {
+                        const err = validateEmail();
+                        if (err) setErrorMsg(err);
+                      }
+                    }}
+                    onSubmitEditing={() => { if (canSend && !authBusy) handleSendOTP(); }}
+                    value={email}
+                    onChangeText={(t) => { setEmail(t); setErrorMsg(""); }}
+                  />
+                </View>
               </>
             )}
 
@@ -447,6 +508,12 @@ const styles = StyleSheet.create({
     borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 14,
   },
   errorText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: Colors.authErrorText, lineHeight: 18 },
+  noticeBanner: {
+    flexDirection: "row", alignItems: "flex-start", gap: 8,
+    backgroundColor: Colors.authNoticeBg, borderWidth: 1, borderColor: Colors.authNoticeBorder,
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 14,
+  },
+  noticeText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", color: Colors.authNoticeText, lineHeight: 19 },
   altRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6, marginTop: -6, marginBottom: 14 },
   altOr: { fontSize: 14, fontFamily: "Inter_400Regular", color: Colors.gray500 },
   altBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 6 },
@@ -465,10 +532,14 @@ const styles = StyleSheet.create({
   },
   phonePrefixText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: Colors.primary },
   phoneInput: { flex: 1, minHeight: 52, paddingHorizontal: 14, fontSize: 15, fontFamily: "Inter_400Regular", color: Colors.gray900 },
+  emailRow: {
+    flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: Colors.gray200,
+    borderRadius: 14, backgroundColor: Colors.white, paddingHorizontal: 14, marginBottom: 16,
+  },
+  emailIcon: { marginRight: 10 },
   emailInput: {
-    minHeight: 52, borderWidth: 1, borderColor: Colors.gray200, borderRadius: 14,
-    backgroundColor: Colors.white, paddingHorizontal: 14, fontSize: 15,
-    fontFamily: "Inter_400Regular", color: Colors.gray900, marginBottom: 16,
+    flex: 1, minHeight: 52, fontSize: 15,
+    fontFamily: "Inter_400Regular", color: Colors.gray900,
   },
   sendBtn: {
     minHeight: 52, borderRadius: 14, backgroundColor: Colors.primary, alignItems: "center",
