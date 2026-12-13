@@ -53,6 +53,8 @@ const CARD_BG = "#1e1e3a";
 const BORDER = "rgba(255,255,255,0.10)";
 const TEXT_COLOR = "#f9fafb";
 const MUTED = "#9ca3af";
+const STUDY_SCROLL_TOP_PADDING = 12;
+const STUDY_SCROLL_BOTTOM_EXTRA = 88;
 
 /* ─── Picker ─────────────────────────────────────────────────────────────── */
 function DarkPicker({
@@ -218,6 +220,9 @@ function TextbooksScreen() {
   const catalogRequest = useRef(0);
   const { accessToken, user, logout, runAuthenticatedRequest } = useAuth();
   const { disclaimerMessages, boardPageConfig, pendingBoard } = useSourceSettings(true);
+  const [studyViewportHeight, setStudyViewportHeight] = useState(0);
+  const [studyContentHeight, setStudyContentHeight] = useState(0);
+  const [rightsFooterHeight, setRightsFooterHeight] = useState(0);
 
   /* usage */
   const { usage, usageLoading, usageStale, refreshUsage } = useBannerUsage();
@@ -291,6 +296,11 @@ function TextbooksScreen() {
   const initialClassChosen = useRef(false);
   const loadedClassesScope = useRef<string | null>(null);
   const bottomInset = Platform.OS === "web" ? 84 : insets.bottom + 84;
+  const scrollBottomPadding = bottomInset + STUDY_SCROLL_BOTTOM_EXTRA;
+  const rightsFooterSpacerHeight = Math.max(
+    0,
+    studyViewportHeight - STUDY_SCROLL_TOP_PADDING - studyContentHeight - rightsFooterHeight - scrollBottomPadding,
+  );
 
   /* Start without a source; entering Own Books clears the academic selection. */
   useEffect(() => {
@@ -600,15 +610,13 @@ function TextbooksScreen() {
       />
 
       <ScrollView
-        // Extra bottom space so the floating chat bubble never covers the footer text.
-        // contentContainerStyle={[sc.scroll, { paddingBottom: bottomInset + 16 }]}
-        // Tried flexGrow: 1 here (to push the footer down on short pages) — it stopped the page scrolling on Android. Don't re-add.
-        // contentContainerStyle={[sc.scroll, { paddingBottom: bottomInset + 88, flexGrow: 1 }]}
-        contentContainerStyle={[sc.scroll, { paddingBottom: bottomInset + 88 }]}
+        onLayout={(event) => setStudyViewportHeight(event.nativeEvent.layout.height)}
+        contentContainerStyle={[sc.scroll, { paddingBottom: scrollBottomPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
       >
+        <View onLayout={(event) => setStudyContentHeight(event.nativeEvent.layout.height)}>
         {/* ─── BOARD STATUS ─── */}
         {!instituteStudent && boardStatusLoading && (
           <View style={[sc.card, { alignItems: "center", paddingVertical: 28, backgroundColor: cardBg, borderColor: cardBorder }]}>
@@ -794,7 +802,11 @@ function TextbooksScreen() {
           <Feather name="alert-triangle" size={11} color={MUTED} />
           <Text style={sc.footerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>AI responses should be verified with citations.</Text>
         </View>
-        <RightsFooter isDark={isDark} style={{ marginTop: 2 }} />
+        </View>
+        <View style={{ height: rightsFooterSpacerHeight }} />
+        <View onLayout={(event) => setRightsFooterHeight(event.nativeEvent.layout.height)}>
+          <RightsFooter isDark={isDark} style={{ marginTop: 2 }} />
+        </View>
       </ScrollView>
       </KeyboardAvoidingView>
 
@@ -828,7 +840,7 @@ const im = StyleSheet.create({
 
 const sc = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingHorizontal: 16, paddingTop: 12 },
+  scroll: { paddingHorizontal: 16, paddingTop: STUDY_SCROLL_TOP_PADDING },
   card: { backgroundColor: CARD_BG, borderRadius: 12, borderWidth: 1, borderColor: BORDER, padding: 16, marginBottom: 12 },
   cardTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: TEXT_COLOR, marginBottom: 12 },
   hint: { backgroundColor: "rgba(99,102,241,0.08)", borderRadius: 8, borderWidth: 1, borderColor: "rgba(99,102,241,0.2)", padding: 10, marginTop: 4 },
