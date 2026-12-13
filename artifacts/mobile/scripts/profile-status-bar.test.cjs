@@ -51,7 +51,7 @@ function harness(platform, priorStyle = "dark-content") {
       calls.push(["pop", entry]);
     },
   };
-  function screen(kind, { isDark = true, inset = 59, status = "active", dismissed = true } = {}) {
+  function screen(kind, { isDark = true, inset = 59, status = "active", dismissed = true, focused = true } = {}) {
     const effects = [];
     let stateIndex = 0;
     const noop = () => {};
@@ -70,7 +70,11 @@ function harness(platform, priorStyle = "dark-content") {
         Pressable: "Pressable", ActivityIndicator: "ActivityIndicator",
         Animated: { Value: class { interpolate() { return 0; } } },
       },
-      "expo-router": { useFocusEffect: callback => effects.push(callback), useRouter: () => ({ push: noop }) },
+      "expo-router": {
+        useFocusEffect: callback => effects.push(callback),
+        useIsFocused: () => focused,
+        useRouter: () => ({ push: noop }),
+      },
       "react-native-safe-area-context": { useSafeAreaInsets: () => ({ top: inset, bottom: 34 }) },
       "expo-linear-gradient": { LinearGradient: "LinearGradient" },
       "expo-image": { Image: "Image" },
@@ -98,12 +102,15 @@ function harness(platform, priorStyle = "dark-content") {
       "@/assets/images/eduwai-logo.png": "logo",
       "@react-native-async-storage/async-storage": {},
     };
-    const tree = kind === "profile"
+    let tree = kind === "profile"
       ? load("../app/(tabs)/profile.tsx", modules).default()
       : load("../components/shared/HomeBanner.tsx", modules).HomeBanner({
         usage: { status, percent_used: 0 }, usageLoading: false,
         isDark, onUpgrade: noop, onLogout: noop, onToggleTheme: noop,
       });
+    if (tree?.type && typeof tree.type === "function") {
+      tree = tree.type(tree.props);
+    }
     let cleanups = [];
     return {
       tree,
@@ -124,6 +131,21 @@ function luminance(hex) {
   });
   return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
 }
+
+test("inactive Profile preload does not mount Profile content or register focus effects", () => {
+  const h = harness("ios");
+  const preloadedProfile = h.screen("profile", { focused: false });
+  assert.equal(preloadedProfile.tree, null);
+  preloadedProfile.focus();
+  assert.equal(h.calls.length, 0);
+
+  const selectedProfile = h.screen("profile", { focused: true });
+  assert.notEqual(selectedProfile.tree, null);
+  selectedProfile.focus();
+  assert.equal(h.style(), "light-content");
+  selectedProfile.blur();
+  assert.equal(h.entries.length, 0);
+});
 
 test("Profile's actual gradient needs light indicators in both themes; native inset ownership is unchanged", () => {
   for (const platform of ["ios", "android", "web"]) {

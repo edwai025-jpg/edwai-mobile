@@ -1,7 +1,7 @@
 import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Image as ExpoImage } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useIsFocused } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -140,6 +140,15 @@ const RowDivider = () => {
 
 /* ─── Main Screen ────────────────────────────────────────────────────────── */
 export default function ProfileScreen() {
+  const isFocused = useIsFocused();
+  // NativeTabs preloads inactive routes; defer Profile's effects and data work
+  // until the user selects this tab so preload cannot trigger route side effects.
+  if (!isFocused) return null;
+
+  return <FocusedProfileScreen />;
+}
+
+function FocusedProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout, refreshUser, accessToken, hasPhoto, probeHasPhoto } = useAuth();
   const { showAlert, alertDialog } = useProfileAlert();
