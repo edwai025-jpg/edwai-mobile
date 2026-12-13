@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import type { NativeSyntheticEvent, TextInputKeyPressEventData } from "react-native";
+import type { TextInputKeyPressEvent } from "react-native";
 import Markdown from "react-native-markdown-display";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -52,7 +52,7 @@ export type QuestionAllowance = { remaining: number | null; limit: number | null
 type Props = { ref?: React.Ref<QuestionComposerHandle>; value: string; onChange: (text: string) => void; documentKey: string; isDark: boolean; disabled?: boolean; imageBusy?: boolean; tools?: React.ReactNode; placeholder?: string; questionsLeft?: QuestionAllowance };
 export default function QuestionComposer({ ref, value, onChange, documentKey, isDark, disabled, imageBusy, tools, placeholder, questionsLeft }: Props) {
   const { accessToken } = useAuth();
-  const input = useRef<TextInput>(null);
+  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   const valueRef = useRef(value); valueRef.current = value;
   const emitted = useRef(value);
   const commit = (text: string) => { emitted.current = text; valueRef.current = text; onChange(text); };
@@ -138,7 +138,7 @@ export default function QuestionComposer({ ref, value, onChange, documentKey, is
     const caret = Math.max(0, Math.min(text.length, position.start + text.length - old.length + position.end - position.start));
     commit(text); setCaret(caret); suggest(text, caret);
   };
-  const keyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
+  const keyPress = (event: TextInputKeyPressEvent) => {
     if (mode !== "transliterate" || !candidates.length) return;
     const key = event.nativeEvent.key;
     if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(key)) {

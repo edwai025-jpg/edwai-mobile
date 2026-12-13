@@ -84,7 +84,7 @@ export default function WhatsNewPanel() {
   const [active, setActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
   const [reduceMotion, setReduceMotion] = useState(true);
   const [linkErr, setLinkErr] = useState("");
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const scroll = useRef({ offset: 0, content: 0, viewport: 0 });
   const interaction = useRef({ held: false, resumeAt: 0 });
   const alive = useRef(true);

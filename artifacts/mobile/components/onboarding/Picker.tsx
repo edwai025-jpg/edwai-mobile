@@ -13,7 +13,7 @@ export default function Picker({ label, items, selectedId, onSelect, placeholder
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [scroll, setScroll] = useState({ viewport: 0, content: 0, offset: 0 });
-  const list = useRef<ScrollView>(null);
+  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const sel = items.find((i) => i.id === selectedId)?.name;
   const search = query.trim().toLocaleLowerCase();
   const visibleItems = searchable ? items.filter(i => i.name.toLocaleLowerCase().includes(search)) : items;

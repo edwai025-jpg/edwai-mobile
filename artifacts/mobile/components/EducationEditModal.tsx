@@ -89,7 +89,7 @@ function SearchSheet({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     setQuery("");

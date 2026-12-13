@@ -36,7 +36,7 @@ export default function OTPScreen() {
   const [retryAt, setRetryAt] = useState(challenge?.retryAt ?? 0);
   const timer = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const [errorMsg, setErrorMsg] = useState("");
-  const refs = useRef<(TextInput | null)[]>([]);
+  const refs = useRef<(React.ComponentRef<typeof TextInput> | null)[]>([]);
 
   useEffect(() => {
     if (!challenge) router.replace("/login");

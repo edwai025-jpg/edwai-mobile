@@ -11,7 +11,7 @@ export default function StemAnswerBody({ content, isDark, typography, streaming,
   const [height, setHeight] = useState(40), [bridgeFailed, setBridgeFailed] = useState(false);
   const [displayContent, setDisplayContent] = useState(content);
   const pendingContent = useRef(content); pendingContent.current = content;
-  const native = useRef<WebView>(null), frame = useRef<HTMLIFrameElement>(null);
+  const native = useRef<WebView<{}>>(null), frame = useRef<HTMLIFrameElement>(null);
   const revision = useRef(0), lastContent = useRef(content);
   // Coalesce fast token updates, but commit a completed answer immediately.
   useEffect(() => {
@@ -79,7 +79,7 @@ export default function StemAnswerBody({ content, isDark, typography, streaming,
     {Platform.OS === "web"
       ? <iframe ref={frame} title="Formatted answer" data-testid="stem-answer-frame" srcDoc={source.html}
           sandbox="allow-scripts" onLoad={update} style={{ width: "100%", height, border: 0, display: "block", background: "transparent" }} />
-      : <WebView ref={native} testID="stem-answer-webview" source={source}
+      : <WebView<{}> ref={native} testID="stem-answer-webview" source={source}
           style={{ height, backgroundColor: "transparent" }} containerStyle={{ height }} onLoadEnd={update}
           onMessage={event => { try { acceptSize(JSON.parse(event.nativeEvent.data)); } catch {} }}
           onError={() => setBridgeFailed(true)} onContentProcessDidTerminate={() => setBridgeFailed(true)}

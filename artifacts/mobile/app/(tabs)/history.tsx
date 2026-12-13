@@ -178,7 +178,7 @@ export default function HistoryScreen() {
               <Pressable style={styles.clearDemo} onPress={() => setShowDemo(false)}>
                 <Text style={styles.clearDemoText}>Clear sample data</Text>
               </Pressable>
-            ) : null
+            ) : undefined
           }
         />
       )}

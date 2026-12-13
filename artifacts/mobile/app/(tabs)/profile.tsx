@@ -236,7 +236,7 @@ export default function ProfileScreen() {
   /* Account deletion — web parity (Profile → Account → Danger Zone). Was a two-button alert that
      signed out locally only. Now: typed DELETE confirmation, one DELETE request, and only a confirmed
      success clears this student's data on the phone and signs out (with server-side token revoke). */
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const handleDeleteAccount = async () => {
     const outcome = await requestAccountDeletion(accessToken);
     if (outcome.kind === "deleted") {

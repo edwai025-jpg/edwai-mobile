@@ -1,7 +1,7 @@
 import { BlurView } from "expo-blur";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import React from "react";
@@ -77,24 +77,28 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Textbooks",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="books.vertical" tintColor={color} size={22} />
+          tabBarIcon: ({ focused }) => {
+            const iconColor = focused ? tabActive : tabInactive;
+            return isIOS ? (
+              <SymbolView name="books.vertical" tintColor={iconColor} size={22} />
             ) : (
-              <Ionicons name="book-outline" size={22} color={color} />
-            ),
+              <Ionicons name="book-outline" size={22} color={iconColor} />
+            );
+          },
         }}
       />
       <Tabs.Screen
         name="my-docs"
         options={{
           title: "Own Books",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="doc.text" tintColor={color} size={22} />
+          tabBarIcon: ({ focused }) => {
+            const iconColor = focused ? tabActive : tabInactive;
+            return isIOS ? (
+              <SymbolView name="doc.text" tintColor={iconColor} size={22} />
             ) : (
-              <Feather name="upload-cloud" size={22} color={color} />
-            ),
+              <Feather name="upload-cloud" size={22} color={iconColor} />
+            );
+          },
         }}
       />
       <Tabs.Screen
@@ -107,12 +111,14 @@ function ClassicTabLayout() {
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="person" tintColor={color} size={22} />
+          tabBarIcon: ({ focused }) => {
+            const iconColor = focused ? tabActive : tabInactive;
+            return isIOS ? (
+              <SymbolView name="person" tintColor={iconColor} size={22} />
             ) : (
-              <Feather name="user" size={22} color={color} />
-            ),
+              <Feather name="user" size={22} color={iconColor} />
+            );
+          },
         }}
       />
     </Tabs>

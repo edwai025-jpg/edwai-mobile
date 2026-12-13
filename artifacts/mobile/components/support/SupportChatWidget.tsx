@@ -327,7 +327,7 @@ export function SupportChatWidget({ aboveTabs = false }: { aboveTabs?: boolean }
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
             contentContainerStyle={styles.list}
-            ListHeaderComponent={pendingBlock}
+            ListHeaderComponent={pendingBlock ?? undefined}
             ListEmptyComponent={
               chat.syncState === "loading" ? (
                 <View style={[styles.center, { transform: [{ scaleY: -1 }] }]}>
@@ -343,7 +343,7 @@ export function SupportChatWidget({ aboveTabs = false }: { aboveTabs?: boolean }
                     Write your question below. Someone from EDUwAI will reply, usually within a few hours.
                   </Text>
                 </View>
-              ) : null
+              ) : undefined
             }
             renderItem={({ item }) => {
               const mine = item.sender === "student";

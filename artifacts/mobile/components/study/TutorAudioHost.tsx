@@ -12,7 +12,7 @@ const source = { html, baseUrl: "about:blank" };
 
 /** Offline audio-only bridge; all authenticated HTTP stays in the app client. */
 export default forwardRef<TutorAudioHandle, { onNotice: (notice: PcmNotice) => void }>(function TutorAudioHost({ onNotice }, ref) {
-  const webview = useRef<WebView>(null);
+  const webview = useRef<WebView<{}>>(null);
   const callback = useRef(onNotice); callback.current = onNotice;
   const engine = useRef<ReturnType<typeof createPcmEngine> | null>(null);
   const loaded = useRef(false), pending = useRef<PcmMessage[]>([]);
@@ -48,7 +48,7 @@ export default forwardRef<TutorAudioHandle, { onNotice: (notice: PcmNotice) => v
     callback.current({ id: currentId.current, type: "error", lost: true,
       message: "The Tutor audio session was lost. Generating again may use another Tutor credit." });
   };
-  return <WebView key={hostKey} ref={webview} source={source} javaScriptEnabled allowsInlineMediaPlayback
+  return <WebView<{}> key={hostKey} ref={webview} source={source} javaScriptEnabled allowsInlineMediaPlayback
     mediaPlaybackRequiresUserAction={false} allowFileAccess={false} originWhitelist={["*"]}
     onShouldStartLoadWithRequest={request => request.url === "about:blank"}
     onLoadEnd={() => { loaded.current = true; pending.current.splice(0).forEach(send); }}

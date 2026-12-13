@@ -173,7 +173,7 @@ export function HomeBanner({
   }, [showPlansUpsell, proAnim]);
 
   /* plan menu — positioned under the plan card */
-  const planWidgetRef = useRef<View>(null);
+  const planWidgetRef = useRef<React.ComponentRef<typeof View>>(null);
   const [planMenu, setPlanMenu] = useState<{ top: number; right: number } | null>(null);
   const openPlanMenu = () => {
     const node = planWidgetRef.current;
