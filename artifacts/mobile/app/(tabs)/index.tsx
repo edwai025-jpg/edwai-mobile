@@ -53,9 +53,6 @@ const CARD_BG = "#1e1e3a";
 const BORDER = "rgba(255,255,255,0.10)";
 const TEXT_COLOR = "#f9fafb";
 const MUTED = "#9ca3af";
-/* Side padding for the footer so its text never sits under the floating chat bubble (right: 24, ~56 wide). */
-const FOOTER_SIDE_GAP = 84;
-const FOOTER_LEFT_GAP = 8; // footer keeps the bubble gap on the right only, so lines fit on one line
 
 /* ─── Picker ─────────────────────────────────────────────────────────────── */
 function DarkPicker({
@@ -793,17 +790,11 @@ function TextbooksScreen() {
           />
         )}
 
-        {/* Previous approach: side padding (FOOTER_SIDE_GAP) kept text clear of the chat bubble but wrapped each line.
-        <View style={[sc.footer, { paddingHorizontal: FOOTER_SIDE_GAP }]}> … <RightsFooter … style={{ marginTop: 2, paddingHorizontal: FOOTER_SIDE_GAP }} />
-        */}
-        {/* Removed: <View style={{ flexGrow: 1 }} /> spacer (went with flexGrow above; blocked scrolling).
-            Instead the footer leaves space only on the RIGHT (the chat bubble's side), so each line stays on one line. */}
-        <View style={[sc.footer, { paddingLeft: FOOTER_LEFT_GAP, paddingRight: FOOTER_SIDE_GAP }]}>
+        <View style={sc.footer}>
           <Feather name="alert-triangle" size={11} color={MUTED} />
           <Text style={sc.footerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>AI responses should be verified with citations.</Text>
         </View>
-        {/* Both footer lines sit together as one block (rights line + contact line) */}
-        <RightsFooter isDark={isDark} style={{ marginTop: 2, paddingLeft: FOOTER_LEFT_GAP, paddingRight: FOOTER_SIDE_GAP }} />
+        <RightsFooter isDark={isDark} style={{ marginTop: 2 }} />
       </ScrollView>
       </KeyboardAvoidingView>
 
