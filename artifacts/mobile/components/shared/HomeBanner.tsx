@@ -122,8 +122,7 @@ export function HomeBanner({
     return () => StatusBar.popStackEntry(entry);
   }, [topLayout.statusBarStyle]));
 
-  const displayName = user?.name ?? "Student";
-  const nameShort = displayName.split(" ")[0] ?? "Student";
+  const displayName = user?.name?.trim().replace(/\s+/g, " ") || "Student";
   const initial = (displayName.trim()[0] ?? "S").toUpperCase();
 
   /* phone nudge */
@@ -314,8 +313,8 @@ export function HomeBanner({
                 }
               </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={nb.userName} numberOfLines={1}>{nameShort}</Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={nb.userName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{displayName}</Text>
               {(user?.email || user?.phone) && (
                 <Text style={nb.userSub} numberOfLines={1}>{user?.email || user?.phone}</Text>
               )}
@@ -365,7 +364,7 @@ export function HomeBanner({
               Replaced: the store-app "🚀 Upgrade" pill and the FREE/PRO animated plan card
               (see git 2634e6e for the old JSX). */}
           <QuestionMeter usage={usage} loading={usageLoading} stale={!!usageStale} />
-          {SHOW_WEB_PAYMENTS && usage && <Pressable style={nb.upgradeBtn} onPress={onUpgrade} hitSlop={6} accessibilityRole="button" accessibilityLabel="Upgrade plan">
+          {SHOW_WEB_PAYMENTS && <Pressable style={nb.upgradeBtn} onPress={onUpgrade} hitSlop={6} accessibilityRole="button" accessibilityLabel="Upgrade plan">
             <Text style={nb.upgradeBtnText}>Upgrade</Text>
           </Pressable>}
         </View>
@@ -472,7 +471,7 @@ const nb = StyleSheet.create({
   avatarWrap: { width: 32, height: 32, borderRadius: 16, overflow: "hidden", borderWidth: 1.5, borderColor: Colors.bannerAvatarBorder },
   avatarImg: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   avatarInitials: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
-  userName: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff", maxWidth: 110 },
+  userName: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff", flexShrink: 1, minWidth: 0 },
   userSub: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.45)", maxWidth: 110 },
   actions: { flexDirection: "row", gap: 6 },
   themeBtn: { width: 32, height: 32, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
@@ -483,7 +482,7 @@ const nb = StyleSheet.create({
   chip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: Colors.navChipBg, borderWidth: 1, borderColor: Colors.navChipBorder, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4, maxWidth: "100%" },
   chipLabel: { fontSize: 10, color: "rgba(255,255,255,0.5)", fontFamily: "Inter_400Regular" },
   chipValue: { fontSize: 10, fontFamily: "Inter_700Bold", color: "#fff", flexShrink: 1 },
-  planGroup: { flexDirection: "row", alignItems: "center", gap: 6 },
+  planGroup: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6, flexShrink: 1, minWidth: 0, flexWrap: "wrap" },
   planWidget: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(10,6,40,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
   planEmoji: { fontSize: 14 },
   freeBadge: { minWidth: 34, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 3, alignItems: "center", justifyContent: "center" },
@@ -497,7 +496,7 @@ const nb = StyleSheet.create({
   upgradePill: { flexDirection: "row", alignItems: "center", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
   upgradePillText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: 0.3 },
   planReset: { fontSize: 9, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.55)" },
-  upgradeBtn: { backgroundColor: "rgba(10,6,40,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
+  upgradeBtn: { backgroundColor: "rgba(10,6,40,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, flexShrink: 0, minHeight: 32, justifyContent: "center" },
   upgradeBtnText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });
 

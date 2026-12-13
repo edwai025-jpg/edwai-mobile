@@ -56,7 +56,7 @@ test("loading, normal usage, phone dismissal and payment recovery never lose the
 });
 
 // Render the real component with platform/hooks mocked, not a copied layout.
-function renderBanner({ status, dismissed, inset, platform }) {
+function renderBanner({ status, dismissed, inset, platform, profileName = "Student", showWebPayments = platform === "web" }) {
   let stateIndex = 0;
   const focusEffects = [];
   const statusBarCalls = [];
@@ -88,9 +88,9 @@ function renderBanner({ status, dismissed, inset, platform }) {
       useFocusEffect: callback => focusEffects.push(callback),
     };
     if (name === "react-native-safe-area-context") return { useSafeAreaInsets: () => ({ top: inset }) };
-    if (name === "@/context/auth") return { useAuth: () => ({ user: { name: "Student" } }) };
+    if (name === "@/context/auth") return { useAuth: () => ({ user: { name: profileName } }) };
     if (name === "@/constants/colors") return { Colors: colors };
-    if (name === "@/constants/storePolicy") return { SHOW_WEB_PAYMENTS: true };
+    if (name === "@/constants/storePolicy") return { SHOW_WEB_PAYMENTS: showWebPayments };
     if (name === "@/services/bannerTopLayout") return layoutModule;
     if (name === "@/services/bannerUsage") return { getBannerUsage: () => ({ percent: 0, countLabel: "0/200 Q" }) };
     if (name === "./QuestionMeter") return { QuestionMeter: "QuestionMeter" };
@@ -177,6 +177,30 @@ test("compact header controls leave space for truncated identity text on narrow 
     const nameSpace = width - 2 * nav.paddingHorizontal - fixedWidth -
       style("avatarWrap").width - style("userBlock").gap;
     assert.ok(nameSpace >= 60, `identity text has ${nameSpace}px at ${width}px width`);
+  }
+});
+
+test("banner shows the full normalized profile name and lets it shrink to fit", () => {
+  const { nodes, styled } = renderBanner({
+    status: "active", dismissed: true, inset: 59, platform: "ios",
+    profileName: "  Bhanu   Kumar  ",
+  });
+  const name = styled("userName");
+  assert.equal(name.props.children, "Bhanu Kumar");
+  assert.equal(name.props.adjustsFontSizeToFit, true);
+  assert.equal(name.props.minimumFontScale, 0.8);
+  assert.ok(nodes.some(node => node.props?.accessibilityLabel === "Log out"));
+});
+
+test("web upgrade stays visible while usage loads and native apps keep it hidden", () => {
+  const web = renderBanner({ status: null, dismissed: true, inset: 0, platform: "web" });
+  const upgrade = web.nodes.find(node => node.props?.accessibilityLabel === "Upgrade plan");
+  assert.ok(upgrade, "web upgrade button should not wait for usage data");
+  assert.equal(upgrade.props.style.flexShrink, 0);
+
+  for (const platform of ["ios", "android"]) {
+    const native = renderBanner({ status: "active", dismissed: true, inset: 59, platform });
+    assert.equal(native.nodes.some(node => node.props?.accessibilityLabel === "Upgrade plan"), false);
   }
 });
 
