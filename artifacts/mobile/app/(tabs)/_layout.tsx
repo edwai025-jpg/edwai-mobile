@@ -1,7 +1,5 @@
 import { BlurView } from "expo-blur";
-import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { NativeTabs } from "expo-router/native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import React from "react";
@@ -15,25 +13,6 @@ const DARK_TAB_BG = "#16213e";
 const DARK_ACTIVE = "#a78bfa";
 const DARK_INACTIVE = "rgba(255,255,255,0.38)";
 const DARK_BORDER = "rgba(102,126,234,0.22)";
-
-function NativeTabLayout() {
-  return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Icon sf={{ default: "books.vertical", selected: "books.vertical.fill" }} />
-        <NativeTabs.Trigger.Label>Textbooks</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="my-docs">
-        <NativeTabs.Trigger.Icon sf={{ default: "doc.text", selected: "doc.text.fill" }} />
-        <NativeTabs.Trigger.Label>Own Books</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile">
-        <NativeTabs.Trigger.Icon sf={{ default: "person", selected: "person.fill" }} />
-        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
-  );
-}
 
 function ClassicTabLayout() {
   const isIOS = Platform.OS === "ios";
@@ -128,8 +107,8 @@ function ClassicTabLayout() {
 export default function TabLayout() {
   const { isRestored, isLoggedIn } = useAuth();
   if (!isRestored || !isLoggedIn) return null;
-  if (isLiquidGlassAvailable()) {
-    return <NativeTabLayout />;
-  }
+  // NativeTabs eagerly PRELOADs inactive routes on SDK 58. In this app that
+  // action can escape the nested tab navigator before the profile route is ready.
+  // The JS tabs navigator loads routes on demand and preserves the same navigation.
   return <ClassicTabLayout />;
 }
