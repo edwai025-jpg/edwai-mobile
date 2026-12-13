@@ -316,7 +316,7 @@ export function HomeBanner({
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={nb.userName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{displayName}</Text>
               {(user?.email || user?.phone) && (
-                <Text style={nb.userSub} numberOfLines={1}>{user?.email || user?.phone}</Text>
+                <Text style={nb.userSub}>{user?.email || user?.phone}</Text>
               )}
             </View>
           </View>
@@ -472,7 +472,7 @@ const nb = StyleSheet.create({
   avatarImg: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   avatarInitials: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
   userName: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff", flexShrink: 1, minWidth: 0 },
-  userSub: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.45)", maxWidth: 110 },
+  userSub: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.45)", flexShrink: 1, minWidth: 0 },
   actions: { flexDirection: "row", gap: 6 },
   themeBtn: { width: 32, height: 32, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
   themeBtnIcon: { fontSize: 14 },

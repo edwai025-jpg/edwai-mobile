@@ -56,7 +56,7 @@ test("loading, normal usage, phone dismissal and payment recovery never lose the
 });
 
 // Render the real component with platform/hooks mocked, not a copied layout.
-function renderBanner({ status, dismissed, inset, platform, profileName = "Student", showWebPayments = platform === "web" }) {
+function renderBanner({ status, dismissed, inset, platform, profileName = "Student", profileEmail, showWebPayments = platform === "web" }) {
   let stateIndex = 0;
   const focusEffects = [];
   const statusBarCalls = [];
@@ -88,7 +88,7 @@ function renderBanner({ status, dismissed, inset, platform, profileName = "Stude
       useFocusEffect: callback => focusEffects.push(callback),
     };
     if (name === "react-native-safe-area-context") return { useSafeAreaInsets: () => ({ top: inset }) };
-    if (name === "@/context/auth") return { useAuth: () => ({ user: { name: profileName } }) };
+    if (name === "@/context/auth") return { useAuth: () => ({ user: { name: profileName, email: profileEmail } }) };
     if (name === "@/constants/colors") return { Colors: colors };
     if (name === "@/constants/storePolicy") return { SHOW_WEB_PAYMENTS: showWebPayments };
     if (name === "@/services/bannerTopLayout") return layoutModule;
@@ -190,6 +190,21 @@ test("banner shows the full normalized profile name and lets it shrink to fit", 
   assert.equal(name.props.adjustsFontSizeToFit, true);
   assert.equal(name.props.minimumFontScale, 0.8);
   assert.ok(nodes.some(node => node.props?.accessibilityLabel === "Log out"));
+});
+
+test("banner shows the full email and allows it to wrap in the available width", () => {
+  const email = "bhanureddy891@gmail.com";
+  const { styled } = renderBanner({
+    status: "active", dismissed: true, inset: 59, platform: "ios",
+    profileName: "Bhanu Chander K",
+    profileEmail: email,
+  });
+  const emailText = styled("userSub");
+  assert.equal(emailText.props.children, email);
+  assert.equal(emailText.props.numberOfLines, undefined);
+  assert.equal(emailText.props.style.maxWidth, undefined);
+  assert.equal(emailText.props.style.flexShrink, 1);
+  assert.equal(emailText.props.style.minWidth, 0);
 });
 
 test("web upgrade stays visible while usage loads and native apps keep it hidden", () => {
