@@ -249,6 +249,26 @@ function OwnBooksScreen() {
   }, [user?.id, selectedDoc?.id]);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const ytPickerY = useRef<number | null>(null);
+  const qaSectionY = useRef<number | null>(null);
+  const pendingScrollTarget = useRef<"ytPicker" | "qa" | null>(null);
+
+  const scrollToSectionY = useCallback((y: number) => {
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    });
+  }, []);
+
+  const requestSectionScroll = useCallback((target: "ytPicker" | "qa") => {
+    const knownY = target === "ytPicker" ? ytPickerY.current : qaSectionY.current;
+    if (knownY !== null) {
+      pendingScrollTarget.current = null;
+      scrollToSectionY(knownY);
+      return;
+    }
+    pendingScrollTarget.current = target;
+  }, [scrollToSectionY]);
 
   const onDocSelect = useCallback((doc: DocumentItem | null, fromPolling = false) => {
     if (doc && (fromPolling ? !doc.is_ready : doc.processing_status !== "completed")) return;
@@ -256,7 +276,12 @@ function OwnBooksScreen() {
     setStudyContext(null); setStreaming(false); setQueryLoading(false);
     setSelectedDoc(doc); setQuestion(""); setResponse(null); setStreamText("");
     setYtMode(null);
-  }, []);
+    if (!doc || fromPolling) {
+      pendingScrollTarget.current = null;
+      return;
+    }
+    requestSectionScroll(doc.source_type === "youtube" ? "ytPicker" : "qa");
+  }, [requestSectionScroll]);
 
   useEffect(() => {
     if (pathname === "/") onDocSelect(null);
@@ -448,7 +473,16 @@ function OwnBooksScreen() {
   const ytDocs = docs.filter((d) => d.source_type === "youtube");
   const displayDocs = activeTab === "pdf" ? pdfDocs : ytDocs;
   const isYoutube = selectedDoc?.source_type === "youtube";
+  const showYtPicker = Boolean(selectedDoc && isYoutube && ytMode === null);
   const showQAInterface = Boolean(selectedDoc && (!isYoutube || ytMode !== null));
+
+  useEffect(() => {
+    if (!showYtPicker) ytPickerY.current = null;
+  }, [showYtPicker]);
+
+  useEffect(() => {
+    if (!showQAInterface) qaSectionY.current = null;
+  }, [showQAInterface]);
 
   return (
     <LinearGradient
@@ -467,7 +501,7 @@ function OwnBooksScreen() {
         onToggleTheme={toggleTheme}
       />
 
-      <ScrollView contentContainerStyle={sc.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={sc.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
         {/* ─── PDF / YOUTUBE TABS ─── */}
         <View style={sc.card}>
@@ -608,11 +642,21 @@ function OwnBooksScreen() {
         </View>
 
         {/* ─── YOUTUBE MODE PICKER (6f) ─── */}
-        {selectedDoc && isYoutube && ytMode === null && (
-          <View style={sc.card}>
+        {showYtPicker && (
+          <View
+            style={sc.card}
+            onLayout={(event) => {
+              const y = event.nativeEvent.layout.y;
+              ytPickerY.current = y;
+              if (pendingScrollTarget.current === "ytPicker") {
+                pendingScrollTarget.current = null;
+                scrollToSectionY(y);
+              }
+            }}
+          >
             <Text style={sc.cardTitle}>🎬 How do you want to use this video?</Text>
             <Text style={{ fontSize: 13, color: MUTED, marginBottom: 16, lineHeight: 18 }}>
-              Choose how you'd like to interact with <Text style={{ color: PRIMARY }}>{selectedDoc.title}</Text>
+              Choose how you'd like to interact with <Text style={{ color: PRIMARY }}>{selectedDoc!.title}</Text>
             </Text>
             <View style={ymp.grid}>
               <Pressable style={[ymp.modeCard, ymp.notesCard]} onPress={handleGenerateNotes}>
@@ -620,7 +664,13 @@ function OwnBooksScreen() {
                 <Text style={[ymp.modeTitle, { color: "#c084fc" }]}>Generate Notes</Text>
                 <Text style={ymp.modeDesc}>Auto-create study notes from the video transcript</Text>
               </Pressable>
-              <Pressable style={[ymp.modeCard, ymp.qaCard]} onPress={() => setYtMode("qa")}>
+              <Pressable
+                style={[ymp.modeCard, ymp.qaCard]}
+                onPress={() => {
+                  setYtMode("qa");
+                  requestSectionScroll("qa");
+                }}
+              >
                 <Text style={ymp.modeIcon}>❓</Text>
                 <Text style={[ymp.modeTitle, { color: "#60a5fa" }]}>Ask Questions</Text>
                 <Text style={ymp.modeDesc}>Type your own questions about the video content</Text>
@@ -631,7 +681,18 @@ function OwnBooksScreen() {
 
         {/* ─── QUESTION INTERFACE ─── */}
         {showQAInterface && (
-          <View testID="personal-question-section" style={sc.card}>
+          <View
+            testID="personal-question-section"
+            style={sc.card}
+            onLayout={(event) => {
+              const y = event.nativeEvent.layout.y;
+              qaSectionY.current = y;
+              if (pendingScrollTarget.current === "qa") {
+                pendingScrollTarget.current = null;
+                scrollToSectionY(y);
+              }
+            }}
+          >
             <View style={sc.qHeader}>
               <View style={sc.qIconBox}><Text style={{ fontSize: 18 }}>💬</Text></View>
               <View style={{ flex: 1 }}>
