@@ -34,6 +34,12 @@
       },
       "node": "24.22.3",
       "pnpm": "10.34.9"
+    },
+    "preview-simulator": {
+      "extends": "preview",
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {

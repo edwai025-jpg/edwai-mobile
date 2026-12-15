@@ -33,6 +33,29 @@ function withSceneAppDelegate(config) {
     }
     let src = cfg.modResults.contents;
 
+    // Expo SDK 58+ templates already use the scene life cycle: AppDelegate is an
+    // ExpoReactNativeFactoryProvider, no longer starts React Native itself, and the template
+    // ships its own SceneDelegate.swift. Patching again added a second `class SceneDelegate`
+    // ("invalid redeclaration of 'SceneDelegate'", EAS build fa7c4dec), so leave it as is.
+    if (src.includes("ExpoReactNativeFactoryProvider") && !src.includes("factory.startReactNative(")) {
+      // @react-native-firebase/app finds its insertion point by looking for
+      // `factory.startReactNative(`, which SDK 58 removed, so it skips Firebase setup
+      // ("The default Firebase app has not yet been configured" — no push notifications
+      // on iPhone). Start Firebase here, just before handing off to ExpoAppDelegate.
+      // If the Firebase plugin adds it itself, it sees the call and leaves it alone.
+      if (!src.includes("FirebaseApp.configure()")) {
+        const handOff = /^(\s*)return super\.application\(application, didFinishLaunchingWithOptions: launchOptions\)/m;
+        if (handOff.test(src)) {
+          src = src.replace(handOff, "$1FirebaseApp.configure()\n$&");
+          if (!/^\s*import\s+FirebaseCore\s*$/m.test(src)) {
+            src = src.replace(/^(\s*(?:internal\s+)?import\s+Expo\s*)$/m, "$1\nimport FirebaseCore");
+          }
+          cfg.modResults.contents = src;
+        }
+      }
+      return cfg;
+    }
+
     if (!src.includes("ExpoReactNativeFactoryProvider")) {
       src = src.replace(
         /class AppDelegate: ExpoAppDelegate \{/,
