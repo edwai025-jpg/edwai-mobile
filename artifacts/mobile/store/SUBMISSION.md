@@ -85,26 +85,55 @@ Suggested set (3–6): Textbook picker · An answer from the book · Learn Conce
 Reviewers must be able to sign in. Enter these **directly in App Store Connect
 (App Review Information → Sign-in required) and Play Console (App content → App access)** — do not put the password in this file.
 
-- Demo account: **email OTP login** (no Indian mobile number needed). The backend accepts one fixed OTP for one reviewer email, set as server settings `REVIEW_LOGIN_EMAIL` / `REVIEW_LOGIN_OTP`; no email is sent for that address. **[backend developer: in progress, 6 Dec 2026]**
-- Suggested email: `appreview@eduwai.in`. Enter the email and OTP only in the two consoles.
-- Backup if the demo account isn't ready: reviewers can create an account with **Continue with Google** or **Sign in with Apple** (fixed 8 Dec 2026). Google still recommends a demo account, so add it as soon as the backend has it. Backend requests: `store/BACKEND-TODO.md`.
-- The account must have a board/class/medium with textbooks, and enough questions (e.g. 200) that the reviewer never hits the limit.
-- After both stores approve the app, change the OTP or remove the settings until the next review.
+- Review accounts (email + fixed OTP, no email is sent, the code never expires). Two per store, so a spare is left if a reviewer deletes one:
+  - Google Play: `google-review1@eduwai.in`, `google-review2@eduwai.in`
+  - App Store: `apple-review1@eduwai.in`, `apple-review2@eduwai.in`
+- **The codes are never written in this repo.** Enter them only in Play Console and App Store Connect.
+  - Play Console → App content → App access → "All or some functionality is restricted" → add both google-review accounts as two credentials.
+  - App Store Connect → App Review Information → Sign-in required: User name = `apple-review1@eduwai.in`, Password = its code; put `apple-review2@eduwai.in` and its code in Notes as a backup.
+- **Keep the review accounts active permanently** (both stores re-test login on every update, and Google may re-check a live app at any time). Change the codes with each new release and update both consoles at the same time.
+- Before submitting, each account must have (backend, `store/BACKEND-TODO.md` #1): age 18+ (no parent-consent step), a state/board/class/medium **with textbooks** so it opens straight on the Textbooks tab, and ~200 questions that don't run out. **Checked 15 Dec 2026: google-review1 signs in, but has no board/class set and only 20 questions; the other three not yet tested.**
+- **Don't tell reviewers to create a new account.** New sign-ups must start with an Indian phone number (email/Google sign-up for a new user returns "Please sign up with your phone number"). On iPhone, Sign in with Apple and Google login are both hidden (`EXPO_PUBLIC_APPLE_SIGNIN_ENABLED` is not set), so the only login there is phone or email.
 
-**Notes for the reviewer (paste into both stores):**
+**Notes for the reviewer — Google Play (paste into App access → instructions):**
 
 ```
 EDUwAI answers students' questions from their school textbooks.
 
-To test:
-1. Sign in with the demo account: on the sign-in screen tap "Use email instead", enter the demo email, tap "Send OTP", then enter the demo OTP. No email is sent for this account.
-   Or create a new account with "Continue with Google" (Android and iPhone) or "Sign in with Apple" (iPhone). A new account is asked for its name, class and age; choosing "Under 18" asks for a parent's or guardian's consent (required by Indian law).
-2. On the Textbooks tab, pick a subject and textbook (the class is already set for the demo account).
-3. Type a question (e.g. "What is photosynthesis?") and tap "Answer from Book" or "Learn Concept".
-4. "Own Books" lets you upload a PDF or add a YouTube video.
-5. Account deletion: Profile → Danger Zone → Delete my account permanently.
+Sign in (no SMS or email needed):
+1. On the first screen, tap "Login", then tap "use email".
+2. Enter the review email, tap "Send OTP", then enter the 6-digit code given in these credentials. No email is sent; the code always works and does not expire.
 
-The app has no in-app purchases and no links to buy anything. The question meter at the top only shows how many questions the account has used. Microphone is used only when the user taps the voice button to ask a question. Camera/photos are used only to set a profile picture or photograph a textbook page; the photo picker shows only the photo the user chooses.
+To test:
+3. The Textbooks tab opens with the class already set. Pick a subject and textbook.
+4. Type a question (e.g. "What is photosynthesis?") and tap "Answer from Book" or "Learn Concept". The Voice button asks a question by voice.
+5. "Own Books" lets you upload a PDF or add a YouTube video.
+6. Account deletion: Profile → Danger Zone → Delete my account permanently.
+
+Please use the review accounts provided; new accounts must be created with an Indian mobile number.
+
+The app has no in-app purchases and no links to buy anything. The question meter at the top only shows how many questions the account has used. Microphone is used only when the user taps the voice button. Camera/photos are used only to set a profile picture or photograph a textbook page; the photo picker shows only the photo the user chooses.
+```
+
+**Notes for the reviewer — App Store (paste into App Review Information → Notes):**
+
+```
+EDUwAI answers students' questions from their school textbooks.
+
+Sign in (no SMS or email needed) with the account in User name / Password above:
+1. On the first screen, tap "Login", then tap "use email".
+2. Enter the review email (User name), tap "Send OTP", then enter the 6-digit code (Password). No email is sent; the code always works and does not expire.
+Backup account if needed: apple-review2@eduwai.in, code: [enter in App Store Connect only].
+
+To test:
+3. The Textbooks tab opens with the class already set. Pick a subject and textbook.
+4. Type a question (e.g. "What is photosynthesis?") and tap "Answer from Book" or "Learn Concept".
+5. "Own Books" lets you upload a PDF or add a YouTube video.
+6. Account deletion: Profile → Danger Zone → Delete my account permanently.
+
+Login is by phone number or email one-time code only; the app offers no third-party or social login on iPhone. New accounts must be created with an Indian mobile number, so please use the review accounts provided.
+
+The app has no in-app purchases and no links to buy anything. The question meter at the top only shows how many questions the account has used. Microphone is used only when the user taps the voice button. Camera/photos are used only to set a profile picture or photograph a textbook page; the photo picker shows only the photo the user chooses.
 ```
 
 ---
@@ -131,7 +160,7 @@ Tracking: **No** (no App Tracking Transparency prompt needed).
 - Optional vs required: name/email or phone are required; photos, audio and files are optional (only when the user uses those features).
 - Shared with third parties: **No**. OpenAI, Google Gemini, DeepSeek, SendGrid, Razorpay and Google Cloud process data on EDUwAI's behalf, which Google classes as service providers, not sharing.
 - Encrypted in transit: **Yes** (HTTPS only).
-- Users can request deletion: **Yes** — in-app (Profile → Danger Zone → Delete my account permanently). Google also requires a **web link** for deletion requests: **[needed — the website has no /delete-account page yet; add one that tells users to email support@eduwai.in or sign in and delete — draft text in store/DELETE-ACCOUNT-PAGE.md]**.
+- Users can request deletion: **Yes** — in-app (Profile → Danger Zone → Delete my account permanently). Google also requires a **web link** for deletion requests: **https://eduwai.in/delete-account** (live; checked 10 Dec 2026 — in-app, website and email steps).
 
 ---
 
